@@ -63,7 +63,7 @@ is a small, related fix the PR text explains.
 | Check | Look for |
 |---|---|
 | **Principles** | Each rule in `principles.md`: does the diff keep it? Quote the rule a finding breaks |
-| **Docs in the same change** | Structure or behaviour changed but `architecture.md` didn't; a user-visible change with no README edit; a new command not in `AGENTS.md`; the surface changed but `security.md` didn't; a real choice made with no ADR |
+| **Docs in the same change** | Structure or behaviour changed but `architecture.md` didn't; a user-visible change with no README edit; a new command not in `AGENTS.md`; the surface changed but `security.md` didn't; a real choice made with no ADR; a reused module whose internals the change had to read (the hand-over names the question) and whose contract is unchanged |
 | **Lessons** (contract § 3c) | A bug fix with no regression test that fails without it; a surprise met along the way with no pitfall, rule or check |
 | **Tests** | New behaviour has tests through its contract; a fixed bug has the test that would have caught it; tests aren't mocking internals; a new fake is checked against the real implementation by the same contract tests where that can run |
 | **Contracts** | A changed exported function, CLI flag, file or JSON format, or API: is it compatible? A breaking change needs the user's OK, an ADR and the versioning rule |
