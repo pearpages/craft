@@ -60,7 +60,9 @@ license, TODO counts, leftover `{{…}}` `placeholders`, and `basics` (git, giti
 `drift.mjs` says whether what the files name is still true. Its JSON is `findings`, each
 `{ check, level, file, line, message, fixWith }`: a `fail` is a fact (a path in backticks under
 a root folder that doesn't exist, an `npm run` script `package.json` doesn't define), a `report`
-needs judgement (a dead path in an accepted ADR, fixed by a new ADR; a principle whose *Check*
+needs judgement (a dead path in an accepted ADR, fixed by a new ADR; an ADR still `Proposed` 14
+days after its first commit or already linked from `architecture.md`, settled through
+`/craft:adr`; a principle whose *Check*
 names no test, command, CI or eval, no issue and no `No script: <reason>`, fixed by filing the
 check through `/craft:issue` or writing the reason, on the user's OK). `fixWith` names the skill
 that fixes it, and `perCheck` counts findings per check (`checks` is the number of review-only

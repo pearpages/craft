@@ -17,7 +17,7 @@ const lineAt = (text, index) => text.slice(0, index).split('\n').length;
 /**
  * Dead paths and npm scripts in the knowledge files and the ADRs.
  * @param {import('./read.mjs').Snapshot} snapshot
- * @returns {import('./drift.mjs').Finding[]} a fail for each, except in an accepted or superseded
+ * @returns {import('./finding.mjs').Finding[]} a fail for each, except in an accepted or superseded
  *   ADR, where it is a report: the fix there is a new ADR
  * @example paths(readRepo('.')) // → [{ check: 'paths', level: 'fail', file: 'AGENTS.md', line: 3, … }]
  */

@@ -9,13 +9,16 @@ import { join, resolve } from 'node:path';
 export const KNOWLEDGE = ['README.md', 'AGENTS.md', 'CLAUDE.md', 'principles.md', 'architecture.md', 'decisions.md', 'security.md'];
 const SKIP = new Set(['.git', 'node_modules', 'dist', 'build', 'coverage', '.cache']);
 
+/** `accepted` → `Accepted`, so the checks compare one spelling. */
+const capitalise = (w) => (w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : null);
+
 /** Runs git in `root` with an argument array (no shell) and returns its stdout. */
 export const runGit = (root, args) =>
   execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
 
 /**
  * @typedef {{ path: string, status: string | null, text: string, firstCommit: Date | null }} Adr
- *   `status` is the first word after **Status:** (Proposed, Accepted, Superseded…)
+ *   `status` is the first word after **Status:**, capitalised (Proposed, Accepted, Superseded…), or null
  * @typedef {{
  *   root: string,
  *   git: boolean,
@@ -78,7 +81,7 @@ export function readRepo(root, { git = runGit } = {}) {
   const added = usedGit && adrFiles.length ? firstCommits(root, git) : new Map();
   const adrs = adrFiles.map((path) => {
     const text = read(path) ?? '';
-    return { path, text, status: text.match(/\*\*Status:\*\*\s*([A-Za-z]+)/)?.[1] ?? null, firstCommit: added.get(path) ?? null };
+    return { path, text, status: capitalise(text.match(/\*\*Status:\*\*\s*([A-Za-z]+)/i)?.[1]), firstCommit: added.get(path) ?? null };
   });
 
   return { root, git: usedGit, docs, adrs, paths, topLevel: readdirSync(root), scripts: npmScripts(root, read) };

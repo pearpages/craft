@@ -41,7 +41,7 @@ function principles(text) {
 /**
  * Principles that only a reviewer enforces, and those with no *Check* at all.
  * @param {import('./read.mjs').Snapshot} snapshot
- * @returns {import('./drift.mjs').Finding[]} one report per such principle, at its *Check* line (or
+ * @returns {import('./finding.mjs').Finding[]} one report per such principle, at its *Check* line (or
  *   its first line when it has none), fixed with `/craft:issue`; their number is the review-only count
  * @example checks(readRepo('.')) // → [{ check: 'checks', level: 'report', file: 'principles.md', line: 18, message: 'P3 is checked only by review: …' }]
  */
