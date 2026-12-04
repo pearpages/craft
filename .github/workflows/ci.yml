@@ -21,6 +21,6 @@ jobs:
         with:
           node-version: 24 # AGENTS.md: Node 24; craft has no version file
       - name: Syntax-check the bundled scripts
-        run: for f in plugins/craft/skills/*/scripts/*.mjs; do node --check "$f"; done
+        run: find plugins/craft/skills -path '*/scripts/*.mjs' -print0 | xargs -0 -n1 node --check
       - name: Unit tests
-        run: node --test "plugins/craft/skills/*/scripts/*.test.mjs"
+        run: node --test "plugins/craft/skills/*/scripts/**/*.test.mjs"

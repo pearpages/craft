@@ -23,7 +23,7 @@ The plugin manifest has no `version`, so every pushed commit is a new version.
 | `plugins/craft/references/standard-changes.md` | The standard's versions: what each one asks of a repository. `scaffold/scripts/check.mjs` reads the newest; workbench's sweep reads it from GitHub |
 | `plugins/craft/references/design.md` | What scalable and performant mean in craft: deep modules, deepened as they're extended, each owning its state; fakes checked against the real implementation by the same contract tests; data read in sets, a query budget a test counts (no N+1). `plan` decides it, `implement` builds and tests it, `review` checks it |
 | `plugins/craft/references/xray.md` | How a craft skill uses xray's data when xray's plugin is installed (`maturity`) |
-| `plugins/craft/skills/scaffold/` | `/craft:scaffold`: creates or checks the knowledge files, and flags docs that name paths or scripts the repo no longer has; `scripts/check.mjs` gathers the facts, `templates/` holds the files |
+| `plugins/craft/skills/scaffold/` | `/craft:scaffold`: creates or checks the knowledge files, and flags docs that name paths or scripts the repo no longer has; `scripts/check.mjs` gathers the structure facts, `templates/` holds the files. `scripts/drift/` checks that the knowledge is still true: `read.mjs` reads the repo once (the only disk and git access, two git calls for any number of ADRs), each check is a pure module returning findings (`paths.mjs`: dead paths and `npm run` scripts), and `drift.mjs` runs them (`--only`, `--json`), exiting 1 on a fail finding |
 | `plugins/craft/skills/adr/` | `/craft:adr`: propose, accept, supersede and check Architecture Decision Records in any repository |
 | `plugins/craft/skills/issue/` | `/craft:issue`: queue issues, then push them; `scripts/push.mjs` lists each repo's issues once and creates them with `gh` (and adds them to a board when given one); `scripts/duplicates.mjs` holds the duplicate rules, with no I/O |
 | `plugins/craft/skills/plan/` | `/craft:plan`: an idea to a spec (budgets, seams and contracts, slices with their proof) in a parent issue, unless the project keeps specs elsewhere, and its slices through `/craft:issue`, on OK |
@@ -72,7 +72,8 @@ files in the repository Claude Code is working in. The only state kept outside a
   runner also scores a run without the plugin, so a case shows what the skill adds. The cases
   for the design rules (plan, implement, review) run 3 times, so one lucky pass isn't proof.
 - Script rules are unit-tested with Node's built-in runner: a pure module beside its script
-  (`issue/scripts/duplicates.mjs`) and a `*.test.mjs` next to it
+  (`issue/scripts/duplicates.mjs`, `scaffold/scripts/drift/paths.mjs`) and a `*.test.mjs` next to it;
+  a reader that touches git is tested against a real temporary repo (`drift/read.test.mjs`)
   ([ADR-0004](docs/adr/0004-node-test-runner-for-scripts.md)). The rest of the scripts have
   `node --check` only.
 - CI (`.github/workflows/ci.yml`) runs the scripts' syntax check and unit tests on every push to

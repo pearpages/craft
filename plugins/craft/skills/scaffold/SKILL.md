@@ -1,7 +1,7 @@
 ---
 name: scaffold
 description: Scaffold a project's knowledge files, or check that an existing project complies with the standard. The standard is README.md; AGENTS.md as the canonical agent file; CLAUDE.md as a shim that imports AGENTS.md and principles.md; principles.md, architecture.md, decisions.md with docs/adr/ and security.md; open work in GitHub Issues (no tasks.md); LICENSE when the project is distributed; plus .gitignore, .editorconfig and git. Use when the user asks to scaffold, bootstrap, set up or init a project's docs or structure, to make a project "comply" or "follow the standard", to add the missing project files, or invokes /craft:scaffold. Runs a bundled check script and drafts content by reading the repo. It creates missing files right away, and restructures non-compliant existing files only after the user confirms. It never commits.
-allowed-tools: Read, Grep, Glob, Edit, Write, Agent, Bash(node ${CLAUDE_PLUGIN_ROOT}/skills/scaffold/scripts/check.mjs:*), Bash(git init:*), Bash(git config --get:*), Bash(git log:*), Bash(git ls-files:*), Bash(ls:*), Bash(mkdir:*)
+allowed-tools: Read, Grep, Glob, Edit, Write, Agent, Bash(node ${CLAUDE_PLUGIN_ROOT}/skills/scaffold/scripts/check.mjs:*), Bash(node ${CLAUDE_PLUGIN_ROOT}/skills/scaffold/scripts/drift/drift.mjs:*), Bash(git init:*), Bash(git config --get:*), Bash(git log:*), Bash(git ls-files:*), Bash(ls:*), Bash(mkdir:*)
 ---
 
 # scaffold — the project knowledge standard
@@ -46,21 +46,27 @@ names a board, and nothing otherwise. `{{STANDARD_VERSION}}` is `v` + `standard.
 
 ```bash
 node ${CLAUDE_PLUGIN_ROOT}/skills/scaffold/scripts/check.mjs <path>
+node ${CLAUDE_PLUGIN_ROOT}/skills/scaffold/scripts/drift/drift.mjs <path> --json
 ```
 
 The output is JSON facts: file presence and line counts, `entry` (CLAUDE.md imports, whether
 it is a shim, extra lines, dated headings that suggest a session log, the links in AGENTS.md
 including `agentsLinksIssues`), `adrs` (unindexed, dangling, missing status), `issues` (the
 GitHub remote and its issues URL), `standard` (the repo's version line, the newest version,
-and `behind`), `drift` (paths in backticks under a root folder that don't exist, and
-`npm run` scripts that `package.json` doesn't define, per doc), `legacyTasks` (a `tasks.md` that still exists: its size and
+and `behind`), `legacyTasks` (a `tasks.md` that still exists: its size and
 open checkboxes), cross-links, README facts,
 license, TODO counts, leftover `{{…}}` `placeholders`, and `basics` (git, gitignore, editorconfig, manifests, `isNew`).
+
+`drift.mjs` says whether what the files name is still true. Its JSON is `findings`, each
+`{ check, level, file, line, message, fixWith }`: a `fail` is a fact (a path in backticks under
+a root folder that doesn't exist, an `npm run` script `package.json` doesn't define), a `report`
+needs judgement (a dead path in an accepted ADR, fixed by a new ADR). `fixWith` names the skill
+that fixes it. It exits 1 when anything fails; that is a finding, not a script error.
 
 If `node` fails (not installed, or a version-manager shim with no default), don't debug it.
 Gather the same facts with Glob/Read/Grep and say the script was skipped.
 
-**Drift is a candidate, not a verdict.** For each `drift` entry, read the sentence around it:
+**Drift is a candidate, not a verdict.** For each finding, read the sentence around it:
 a path the doc says is generated, optional or in another repository is fine. The rest are ⚠️
 rows in Step 3 ("architecture.md names `packages/action/`, which no longer exists"), fixed in
 Step 5 with the smallest edit that makes the doc true again. Diagrams are

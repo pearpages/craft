@@ -1,0 +1,95 @@
+// Reading a repository for the drift checks: a real temporary git repo, and a counting git.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { readRepo, runGit } from './read.mjs';
+
+/** A temporary repo with the given files; committed unless `commit` is false. */
+function repo(files, { git = true, commit = true } = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'drift-'));
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  }
+  if (git) {
+    const g = (...args) => execFileSync('git', ['-C', root, ...args], { stdio: 'pipe' });
+    g('init', '-q');
+    g('config', 'user.email', 't@example.com');
+    g('config', 'user.name', 't');
+    if (commit) {
+      g('add', '-A');
+      g('commit', '-q', '-m', 'init', '--date', '2026-11-01T00:00:00Z');
+    }
+  }
+  return root;
+}
+
+const counting = () => {
+  const calls = [];
+  return { calls, git: (root, args) => (calls.push(args), runGit(root, args)) };
+};
+
+test('two git calls for any number of ADRs (no N+1)', () => {
+  for (const n of [1, 50]) {
+    const files = { 'AGENTS.md': '# a' };
+    for (let i = 1; i <= n; i++) files[`docs/adr/${String(i).padStart(4, '0')}-x.md`] = '- **Status:** Accepted';
+    const root = repo(files);
+    const g = counting();
+    const snap = readRepo(root, { git: g.git });
+    assert.equal(g.calls.length, 2, `${n} ADRs`);
+    assert.equal(snap.adrs.length, n);
+    rmSync(root, { recursive: true });
+  }
+});
+
+test('ADRs carry their first-commit date, oldest add wins', () => {
+  const root = repo({ 'docs/adr/0001-a.md': '- **Status:** Proposed' });
+  const snap = readRepo(root);
+  assert.equal(snap.adrs[0].path, 'docs/adr/0001-a.md');
+  assert.equal(snap.adrs[0].status, 'Proposed');
+  assert.ok(snap.adrs[0].firstCommit instanceof Date);
+  rmSync(root, { recursive: true });
+});
+
+test('a file created but not yet added still exists; a deleted tracked file does not', () => {
+  const root = repo({ 'src/kept.js': '', 'src/gone.js': '' });
+  writeFileSync(join(root, 'src/new.js'), '');
+  rmSync(join(root, 'src/gone.js'));
+  const snap = readRepo(root);
+  assert.ok(snap.paths.has('src/kept.js'));
+  assert.ok(snap.paths.has('src/new.js'));
+  assert.ok(snap.paths.has('src'), 'folders count as paths');
+  assert.ok(!snap.paths.has('src/gone.js'));
+  rmSync(root, { recursive: true });
+});
+
+test('outside git: walks the folder, no ADR dates, no git calls', () => {
+  const root = repo({ 'src/a.js': '', 'node_modules/x/i.js': '', 'docs/adr/0001-a.md': '- **Status:** Accepted' }, { git: false });
+  const g = counting();
+  const snap = readRepo(root, { git: g.git });
+  assert.equal(snap.git, false);
+  assert.equal(g.calls.length, 0);
+  assert.ok(snap.paths.has('src/a.js'));
+  assert.ok(!snap.paths.has('node_modules/x/i.js'));
+  assert.equal(snap.adrs[0].firstCommit, null);
+  rmSync(root, { recursive: true });
+});
+
+test('npm scripts come from package.json and its workspaces; none without a package.json', () => {
+  const root = repo({
+    'package.json': JSON.stringify({ scripts: { build: 'x' }, workspaces: ['packages/*'] }),
+    'packages/web/package.json': JSON.stringify({ scripts: { dev: 'y' } }),
+  });
+  assert.deepEqual([...readRepo(root).scripts].sort(), ['build', 'dev']);
+  rmSync(root, { recursive: true });
+  const bare = repo({ 'AGENTS.md': '' });
+  assert.equal(readRepo(bare).scripts, null);
+  rmSync(bare, { recursive: true });
+});
+
+test('a root that does not exist is an error that says so', () => {
+  assert.throws(() => readRepo('/no/such/repo'), /not a folder/);
+});
