@@ -54,6 +54,19 @@ test('ADRs carry their first-commit date, oldest add wins', () => {
   rmSync(root, { recursive: true });
 });
 
+test('a renamed ADR keeps the date it was first added, still in two git calls', () => {
+  const root = repo({ 'docs/adr/0001-a.md': '- **Status:** Proposed' });
+  const g = (...args) => execFileSync('git', ['-C', root, ...args], { stdio: 'pipe' });
+  g('mv', 'docs/adr/0001-a.md', 'docs/adr/0001-b.md');
+  g('commit', '-q', '-m', 'rename', '--date', '2026-11-20T00:00:00Z');
+  const c = counting();
+  const [adr] = readRepo(root, { git: c.git }).adrs;
+  assert.equal(adr.path, 'docs/adr/0001-b.md');
+  assert.equal(adr.firstCommit?.toISOString(), '2026-11-01T00:00:00.000Z');
+  assert.equal(c.calls.length, 2);
+  rmSync(root, { recursive: true });
+});
+
 test('a file created but not yet added still exists; a deleted tracked file does not', () => {
   const root = repo({ 'src/kept.js': '', 'src/gone.js': '' });
   writeFileSync(join(root, 'src/new.js'), '');

@@ -84,18 +84,28 @@ export function readRepo(root, { git = runGit } = {}) {
   return { root, git: usedGit, docs, adrs, paths, topLevel: readdirSync(root), scripts: npmScripts(root, read) };
 }
 
-/** Every ADR's first-commit date, from one `git log`. Newest commits come first, so the oldest add wins. */
+/**
+ * Every ADR's first-commit date, from one `git log` of adds and renames. Replayed oldest first, a
+ * rename carries the date of the file it came from, so a renamed ADR keeps its first add.
+ */
 function firstCommits(root, git) {
   const dates = new Map();
   let out;
   try {
-    out = git(root, ['log', '--diff-filter=A', '--format=%x00%aI', '--name-only', '--', 'docs/adr']);
+    out = git(root, ['log', '--diff-filter=AR', '--name-status', '--format=%x00%aI', '--', 'docs/adr']);
   } catch {
     return dates; // a repo with no commits yet
   }
-  for (const chunk of out.split('\0').filter(Boolean)) {
-    const [date, ...names] = chunk.split('\n').filter(Boolean);
-    for (const n of names) dates.set(n, new Date(date));
+  for (const chunk of out.split('\0').filter(Boolean).reverse()) {
+    const [date, ...changes] = chunk.split('\n').filter(Boolean);
+    for (const change of changes) {
+      const [kind, from, to] = change.split('\t');
+      if (kind === 'A' && !dates.has(from)) dates.set(from, new Date(date));
+      if (kind.startsWith('R') && to) {
+        dates.set(to, dates.get(from) ?? new Date(date)); // moved in from outside docs/adr: its date here
+        dates.delete(from);
+      }
+    }
   }
   return dates;
 }
