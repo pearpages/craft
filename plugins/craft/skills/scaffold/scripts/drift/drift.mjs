@@ -9,26 +9,13 @@
 //
 // Exits 0 when nothing fails, 1 on any fail finding (reports never fail), 2 on a bad argument.
 
+import { adrs } from './adrs.mjs';
 import { checks } from './checks.mjs';
 import { paths } from './paths.mjs';
 import { readRepo } from './read.mjs';
 
-/**
- * One thing a check found.
- * @typedef {{
- *   check: string,
- *   level: 'fail' | 'report',
- *   file: string,
- *   line: number,
- *   message: string,
- *   fixWith: string,
- * }} Finding
- *   `fail` is a fact (a path that isn't there); `report` needs a person's judgement.
- *   `fixWith` is the craft skill that fixes it.
- */
-
-/** Every check, by the name --only takes. Each is `(snapshot, { now }) => Finding[]`. */
-const CHECKS = { paths, checks };
+/** Every check, by the name --only takes. Each is `(snapshot, { now }) => Finding[]` (finding.mjs). */
+const CHECKS = { paths, adrs, checks };
 
 const args = process.argv.slice(2);
 const only = args.includes('--only') ? (args[args.indexOf('--only') + 1] ?? '').split(',').filter(Boolean) : Object.keys(CHECKS);

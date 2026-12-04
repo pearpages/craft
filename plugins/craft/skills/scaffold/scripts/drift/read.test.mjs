@@ -67,6 +67,12 @@ test('a renamed ADR keeps the date it was first added, still in two git calls', 
   rmSync(root, { recursive: true });
 });
 
+test('a status written in lower case reads the same as the house spelling', () => {
+  const root = repo({ 'docs/adr/0001-a.md': '**Status:** accepted', 'docs/adr/0002-b.md': '# no status' });
+  assert.deepEqual(readRepo(root).adrs.map((a) => a.status), ['Accepted', null]);
+  rmSync(root, { recursive: true });
+});
+
 test('a file created but not yet added still exists; a deleted tracked file does not', () => {
   const root = repo({ 'src/kept.js': '', 'src/gone.js': '' });
   writeFileSync(join(root, 'src/new.js'), '');
