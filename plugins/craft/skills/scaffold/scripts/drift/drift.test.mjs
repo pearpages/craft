@@ -34,8 +34,8 @@ test('a fail finding: exit 1, and --json gives the findings and the counts', () 
   const out = JSON.parse(r.stdout);
   assert.deepEqual(out.counts, { fail: 1, report: 0 });
   assert.equal(out.findings[0].fixWith, '/craft:scaffold check');
-  assert.deepEqual(out.checks, ['paths', 'adrs', 'checks']);
-  assert.deepEqual(out.perCheck, { paths: 1, adrs: 0, checks: 0 });
+  assert.deepEqual(out.checks, ['paths', 'adrs', 'checks', 'budget']);
+  assert.deepEqual(out.perCheck, { paths: 1, adrs: 0, checks: 0, budget: 0 });
   rmSync(root, { recursive: true });
 });
 

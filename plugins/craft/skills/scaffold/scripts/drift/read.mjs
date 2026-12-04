@@ -3,7 +3,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, normalize, resolve } from 'node:path';
 
 /** The knowledge files a check may read, when they exist. */
 export const KNOWLEDGE = ['README.md', 'AGENTS.md', 'CLAUDE.md', 'principles.md', 'architecture.md', 'decisions.md', 'security.md'];
@@ -27,10 +27,13 @@ export const runGit = (root, args) =>
  *   paths: Set<string>,
  *   topLevel: string[],
  *   scripts: Set<string> | null,
+ *   alwaysLoaded: string[],
  * }} Snapshot
  *   `docs`: the knowledge files that exist, by name. `paths`: every file and folder in the working
  *   tree, relative to root (git's tracked and untracked-but-not-ignored files that still exist, or
  *   a walk outside git). `scripts`: package.json's scripts and its workspaces', null with no package.json.
+ *   `alwaysLoaded`: what an agent reads every session, in load order: CLAUDE.md, AGENTS.md, and every
+ *   file CLAUDE.md imports (`@path`), followed down; each is also in `docs`.
  */
 
 /**
@@ -58,6 +61,8 @@ export function readRepo(root, { git = runGit } = {}) {
     if (text != null) docs[f] = text;
   }
 
+  const alwaysLoaded = loaded(docs, read);
+
   const inGit = existsSync(join(root, '.git'));
   let files = null;
   if (inGit) {
@@ -84,13 +89,37 @@ export function readRepo(root, { git = runGit } = {}) {
     return { path, text, status: capitalise(text.match(/\*\*Status:\*\*\s*([A-Za-z]+)/i)?.[1]), firstCommit: added.get(path) ?? null };
   });
 
-  return { root, git: usedGit, docs, adrs, paths, topLevel: readdirSync(root), scripts: npmScripts(root, read) };
+  return { root, git: usedGit, docs, adrs, paths, topLevel: readdirSync(root), scripts: npmScripts(root, read), alwaysLoaded };
 }
 
 /**
  * Every ADR's first-commit date, from one `git log` of adds and renames. Replayed oldest first, a
  * rename carries the date of the file it came from, so a renamed ADR keeps its first add.
  */
+/**
+ * CLAUDE.md, AGENTS.md and the files CLAUDE.md imports, followed down (Claude Code's `@path`,
+ * relative to the importing file). Imports outside the repo (`@~/…`, `../`) and ones that don't
+ * exist are skipped. Adds each file it reads to `docs`.
+ */
+function loaded(docs, read) {
+  const order = [];
+  const visit = (file, depth) => {
+    if (order.includes(file) || depth > 5) return;
+    const text = docs[file] ?? read(file);
+    if (text == null) return;
+    docs[file] = text;
+    order.push(file);
+    if (file === 'AGENTS.md' && depth === 0) return; // not imported by CLAUDE.md: its @ mentions aren't imports
+    for (const [, target] of text.replace(/`[^`]*`/g, '').matchAll(/(?:^|\s)@([\w./-]+)/g)) {
+      const path = normalize(join(dirname(file), target));
+      if (!path.startsWith('..') && !target.startsWith('~')) visit(path, depth + 1);
+    }
+  };
+  visit('CLAUDE.md', 0);
+  visit('AGENTS.md', 0);
+  return order;
+}
+
 function firstCommits(root, git) {
   const dates = new Map();
   let out;
