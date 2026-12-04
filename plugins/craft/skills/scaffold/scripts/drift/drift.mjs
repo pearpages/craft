@@ -10,12 +10,13 @@
 // Exits 0 when nothing fails, 1 on any fail finding (reports never fail), 2 on a bad argument.
 
 import { adrs } from './adrs.mjs';
+import { budget } from './budget.mjs';
 import { checks } from './checks.mjs';
 import { paths } from './paths.mjs';
 import { readRepo } from './read.mjs';
 
 /** Every check, by the name --only takes. Each is `(snapshot, { now }) => Finding[]` (finding.mjs). */
-const CHECKS = { paths, adrs, checks };
+const CHECKS = { paths, adrs, checks, budget };
 
 const args = process.argv.slice(2);
 const only = args.includes('--only') ? (args[args.indexOf('--only') + 1] ?? '').split(',').filter(Boolean) : Object.keys(CHECKS);

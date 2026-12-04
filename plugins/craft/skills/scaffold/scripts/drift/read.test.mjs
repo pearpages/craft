@@ -73,6 +73,23 @@ test('a status written in lower case reads the same as the house spelling', () =
   rmSync(root, { recursive: true });
 });
 
+test('the always-loaded set is CLAUDE.md, AGENTS.md and what CLAUDE.md imports, followed down', () => {
+  const root = repo({
+    'CLAUDE.md': '@AGENTS.md\n@principles.md\n@docs/rules.md\n@~/personal.md\n@docs/gone.md',
+    'AGENTS.md': '# a',
+    'principles.md': '# p',
+    'docs/rules.md': 'See @more.md',
+    'docs/more.md': 'more',
+  });
+  const snap = readRepo(root);
+  assert.deepEqual(snap.alwaysLoaded, ['CLAUDE.md', 'AGENTS.md', 'principles.md', 'docs/rules.md', 'docs/more.md']);
+  assert.equal(snap.docs['docs/more.md'], 'more');
+  rmSync(root, { recursive: true });
+  const bare = repo({ 'AGENTS.md': '# a' });
+  assert.deepEqual(readRepo(bare).alwaysLoaded, ['AGENTS.md']);
+  rmSync(bare, { recursive: true });
+});
+
 test('a file created but not yet added still exists; a deleted tracked file does not', () => {
   const root = repo({ 'src/kept.js': '', 'src/gone.js': '' });
   writeFileSync(join(root, 'src/new.js'), '');

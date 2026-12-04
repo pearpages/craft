@@ -50,7 +50,7 @@ node ${CLAUDE_PLUGIN_ROOT}/skills/scaffold/scripts/drift/drift.mjs <path> --json
 ```
 
 The output is JSON facts: file presence and line counts, `entry` (CLAUDE.md imports, whether
-it is a shim, extra lines, dated headings that suggest a session log, the links in AGENTS.md
+it is a shim, extra lines, the links in AGENTS.md
 including `agentsLinksIssues`), `adrs` (unindexed, dangling, missing status), `issues` (the
 GitHub remote and its issues URL), `standard` (the repo's version line, the newest version,
 and `behind`), `legacyTasks` (a `tasks.md` that still exists: its size and
@@ -60,7 +60,10 @@ license, TODO counts, leftover `{{…}}` `placeholders`, and `basics` (git, giti
 `drift.mjs` says whether what the files name is still true. Its JSON is `findings`, each
 `{ check, level, file, line, message, fixWith }`: a `fail` is a fact (a path in backticks under
 a root folder that doesn't exist, an `npm run` script `package.json` doesn't define), a `report`
-needs judgement (a dead path in an accepted ADR, fixed by a new ADR; an ADR still `Proposed` 14
+needs judgement (a dead path in an accepted ADR, fixed by a new ADR; always-loaded files over
+1,200 words, `architecture.md` over 2,500 or `security.md` over 1,500 (a `Word budget:` line in
+AGENTS.md changes them), and dates or "used to" in a *Why* or a heading, routed by `/craft:wrap-up`;
+an ADR still `Proposed` 14
 days after its first commit or already linked from `architecture.md`, settled through
 `/craft:adr`; a principle whose *Check*
 names no test, command, CI or eval, no issue and no `No script: <reason>`, fixed by filing the

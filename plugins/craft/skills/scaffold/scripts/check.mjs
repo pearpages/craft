@@ -52,7 +52,6 @@ const entry = {
   claudeImportsPrinciples: claudeImports.includes('principles.md'),
   claudeIsShim: claude != null && claudeNonImportLines.length === 0,
   claudeExtraLines: claudeNonImportLines.length,
-  claudeDatedHeadings: (claude?.match(/^#+ .*\d{4}-\d{2}-\d{2}/gm) ?? []).length, // session-log smell
   agentsLinks: Object.fromEntries(LINKED_FROM_AGENTS.map((f) => [f, agentsLinks.has(f)])),
   agentsLinksLicense: agentsLinks.has('LICENSE'),
   agentsLinksIssues: [...agentsLinks].some((l) => /^https:\/\/github\.com\/[^/]+\/[^/]+\/issues\/?$/.test(l)),
