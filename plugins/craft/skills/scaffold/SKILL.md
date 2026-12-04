@@ -60,8 +60,12 @@ license, TODO counts, leftover `{{…}}` `placeholders`, and `basics` (git, giti
 `drift.mjs` says whether what the files name is still true. Its JSON is `findings`, each
 `{ check, level, file, line, message, fixWith }`: a `fail` is a fact (a path in backticks under
 a root folder that doesn't exist, an `npm run` script `package.json` doesn't define), a `report`
-needs judgement (a dead path in an accepted ADR, fixed by a new ADR). `fixWith` names the skill
-that fixes it. It exits 1 when anything fails; that is a finding, not a script error.
+needs judgement (a dead path in an accepted ADR, fixed by a new ADR; a principle whose *Check*
+names no test, command, CI or eval, no issue and no `No script: <reason>`, fixed by filing the
+check through `/craft:issue` or writing the reason, on the user's OK). `fixWith` names the skill
+that fixes it, and `perCheck` counts findings per check (`checks` is the number of review-only
+rules, the one to bring down). It exits 1 when anything fails; that is a finding, not a script
+error.
 
 If `node` fails (not installed, or a version-manager shim with no default), don't debug it.
 Gather the same facts with Glob/Read/Grep and say the script was skipped.

@@ -5,10 +5,11 @@
 //
 //   node drift.mjs [repo]                     # every check, as text
 //   node drift.mjs [repo] --only paths,adrs   # just those checks
-//   node drift.mjs [repo] --json              # { root, checks, counts, findings } for a skill
+//   node drift.mjs [repo] --json              # { root, checks, counts, perCheck, findings } for a skill
 //
 // Exits 0 when nothing fails, 1 on any fail finding (reports never fail), 2 on a bad argument.
 
+import { checks } from './checks.mjs';
 import { paths } from './paths.mjs';
 import { readRepo } from './read.mjs';
 
@@ -27,7 +28,7 @@ import { readRepo } from './read.mjs';
  */
 
 /** Every check, by the name --only takes. Each is `(snapshot, { now }) => Finding[]`. */
-const CHECKS = { paths };
+const CHECKS = { paths, checks };
 
 const args = process.argv.slice(2);
 const only = args.includes('--only') ? (args[args.indexOf('--only') + 1] ?? '').split(',').filter(Boolean) : Object.keys(CHECKS);
@@ -48,11 +49,14 @@ try {
 const now = new Date();
 const findings = only.flatMap((c) => CHECKS[c](snapshot, { now }));
 const counts = { fail: findings.filter((f) => f.level === 'fail').length, report: findings.filter((f) => f.level === 'report').length };
+// Findings per check: the numbers a repo wants falling (`checks` is its review-only rules).
+const perCheck = Object.fromEntries(only.map((c) => [c, findings.filter((f) => f.check === c).length]));
 
 if (args.includes('--json')) {
-  console.log(JSON.stringify({ root: snapshot.root, checks: only, counts, findings }, null, 2));
+  console.log(JSON.stringify({ root: snapshot.root, checks: only, counts, perCheck, findings }, null, 2));
 } else {
   for (const f of findings) console.log(`${f.level.padEnd(6)} ${f.file}:${f.line}  ${f.message}  → ${f.fixWith}`);
-  console.log(findings.length ? `${counts.fail} fail, ${counts.report} report.` : 'No drift found.');
+  const by = Object.entries(perCheck).filter(([, n]) => n).map(([c, n]) => `${c} ${n}`).join(', ');
+  console.log(findings.length ? `${counts.fail} fail, ${counts.report} report (${by}).` : 'No drift found.');
 }
 process.exit(counts.fail ? 1 : 0);

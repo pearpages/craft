@@ -34,13 +34,20 @@ test('a fail finding: exit 1, and --json gives the findings and the counts', () 
   const out = JSON.parse(r.stdout);
   assert.deepEqual(out.counts, { fail: 1, report: 0 });
   assert.equal(out.findings[0].fixWith, '/craft:scaffold check');
-  assert.deepEqual(out.checks, ['paths']);
+  assert.deepEqual(out.checks, ['paths', 'checks']);
+  assert.deepEqual(out.perCheck, { paths: 1, checks: 0 });
   rmSync(root, { recursive: true });
 });
 
 test('text output names the level, the place and the fix', () => {
   const root = folder({ 'AGENTS.md': '`src/gone.js`', 'src/a.js': '' });
   assert.match(run(root).stdout, /^fail\s+AGENTS\.md:1\s+names `src\/gone\.js`.*→ \/craft:scaffold check$/m);
+  rmSync(root, { recursive: true });
+});
+
+test('the summary counts findings per check, so the review-only number is visible', () => {
+  const root = folder({ 'principles.md': '**P1. R.** *Check:* review.\n**P2. S.** *Check:* review.', 'AGENTS.md': '`src/gone.js`', 'src/a.js': '' });
+  assert.match(run(root).stdout, /^1 fail, 2 report \(paths 1, checks 2\)\.$/m);
   rmSync(root, { recursive: true });
 });
 
