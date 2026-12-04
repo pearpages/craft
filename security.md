@@ -24,6 +24,10 @@ issue for an unfixed vulnerability.
 - Bundled scripts, standard library only:
   - `scaffold/scripts/check.mjs` and `maturity/scripts/scan.mjs` read the target repository and
     print facts; they write nothing.
+  - `scaffold/scripts/drift/drift.mjs` only reads the target repository: its files, and two
+    read-only `git` calls (`ls-files`, `log`) with argument arrays (no shell), through
+    `read.mjs`. A path a doc names is only looked up in the list git gave, never opened, and
+    nothing a doc says is run.
   - `issue/scripts/push.mjs` reads `~/.cache/issue/queue.json` and calls `gh` with an argument
     array (no shell), the body on stdin, so a title or body can't inject a command. It creates
     issues only after the user confirms the queue.
