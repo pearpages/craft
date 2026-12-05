@@ -11,8 +11,18 @@ export const KNOWLEDGE = ['README.md', 'AGENTS.md', 'CLAUDE.md', 'principles.md'
 const SKILL_FILE = /^(?:\.claude\/skills|plugins\/[^/]+\/skills)\/.+\/SKILL\.md$/;
 const SKIP = new Set(['.git', 'node_modules', 'dist', 'build', 'coverage', '.cache']);
 
-/** `accepted` → `Accepted`, so the checks compare one spelling. */
-const capitalise = (w) => (w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : null);
+/** Status words in Catalan and Spanish, by their house spelling. */
+const STATUS = {
+  accepted: 'Accepted', acceptada: 'Accepted', acceptat: 'Accepted', aceptada: 'Accepted', aceptado: 'Accepted',
+  proposed: 'Proposed', proposada: 'Proposed', proposat: 'Proposed', propuesta: 'Proposed', propuesto: 'Proposed',
+  superseded: 'Superseded', substituïda: 'Superseded', substituït: 'Superseded', sustituida: 'Superseded', sustituido: 'Superseded',
+};
+/** The first word after **Status:** (or **Estat:**, **Estado:**), in the house spelling, so checks compare one. */
+function statusOf(text) {
+  const word = text.match(/\*\*(?:Status|Estat|Estado):\*\*\s*(\p{L}+)/iu)?.[1];
+  if (!word) return null;
+  return STATUS[word.toLowerCase()] ?? word[0].toUpperCase() + word.slice(1).toLowerCase();
+}
 
 /** Runs git in `root` with an argument array (no shell) and returns its stdout. */
 export const runGit = (root, args) =>
@@ -31,13 +41,15 @@ export const runGit = (root, args) =>
  *   scripts: Set<string> | null,
  *   alwaysLoaded: string[],
  *   skills: { path: string, text: string }[],
+ *   ignored: string[],
  * }} Snapshot
  *   `docs`: the knowledge files that exist, by name. `paths`: every file and folder in the working
  *   tree, relative to root (git's tracked and untracked-but-not-ignored files that still exist, or
  *   a walk outside git). `scripts`: package.json's scripts and its workspaces', null with no package.json.
  *   `alwaysLoaded`: what an agent reads every session, in load order: CLAUDE.md, AGENTS.md, and every
  *   file CLAUDE.md imports (`@path`), followed down; each is also in `docs`. `skills`: the repo's own
- *   SKILL.md files, under `.claude/skills/` or a `plugins/<name>/skills/`, sorted by path.
+ *   SKILL.md files, under `.claude/skills/` or a `plugins/<name>/skills/`, sorted by path. `ignored`:
+ *   the root .gitignore's patterns (no comments, no `!` negations), so a doc may name output.
  */
 
 /**
@@ -90,11 +102,12 @@ export function readRepo(root, { git = runGit } = {}) {
   const added = usedGit && adrFiles.length ? firstCommits(root, git) : new Map();
   const adrs = adrFiles.map((path) => {
     const text = read(path) ?? '';
-    return { path, text, status: capitalise(text.match(/\*\*Status:\*\*\s*([A-Za-z]+)/i)?.[1]), firstCommit: added.get(path) ?? null };
+    return { path, text, status: statusOf(text), firstCommit: added.get(path) ?? null };
   });
 
   return { root, git: usedGit, docs, adrs, paths, topLevel: readdirSync(root), scripts: npmScripts(root, read), alwaysLoaded,
-    skills: files.filter((f) => SKILL_FILE.test(f)).sort().map((path) => ({ path, text: read(path) ?? '' })) };
+    skills: files.filter((f) => SKILL_FILE.test(f)).sort().map((path) => ({ path, text: read(path) ?? '' })),
+    ignored: (read('.gitignore') ?? '').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#') && !l.startsWith('!')) };
 }
 
 /**
