@@ -60,6 +60,10 @@ To have `/craft:issue` put issues on a GitHub project board, name it in your `~/
   follows (`Knowledge standard: craft vN`). When craft's standard changes, a new version lands in
   [standard-changes.md](plugins/craft/references/standard-changes.md); run `/craft:scaffold check`
   in a project to apply just what changed since its version.
+- **What your knowledge files say.** Since standard v3, `/craft:scaffold check` also checks that
+  the files are still true: paths that exist, ADRs not left open, rules something enforces, a
+  word budget, skills that cite rules. Each finding names the skill that fixes it.
+  `/craft:wrap-up` shows the ones in files you changed that session.
 
 ## Documentation
 

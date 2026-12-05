@@ -24,7 +24,7 @@ issue for an unfixed vulnerability.
 - Bundled scripts, standard library only:
   - `scaffold/scripts/check.mjs` and `maturity/scripts/scan.mjs` read the target repository and
     print facts; they write nothing.
-  - `scaffold/scripts/drift/drift.mjs` only reads the target repository: its files, and two
+  - `scaffold/scripts/drift/drift.mjs` (run by `/craft:scaffold` and `/craft:wrap-up`) only reads the target repository: its files, and two
     read-only `git` calls (`ls-files`, `log`) with argument arrays (no shell), through
     `read.mjs`. A path a doc names is only looked up in the list git gave, never opened, and
     nothing a doc says is run. The one exception is `CLAUDE.md`'s `@path` imports, which it reads

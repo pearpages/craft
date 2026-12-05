@@ -57,32 +57,31 @@ and `behind`), `legacyTasks` (a `tasks.md` that still exists: its size and
 open checkboxes), cross-links, README facts,
 license, TODO counts, leftover `{{…}}` `placeholders`, and `basics` (git, gitignore, editorconfig, manifests, `isNew`).
 
-`drift.mjs` says whether what the files name is still true. Its JSON is `findings`, each
-`{ check, level, file, line, message, fixWith }`: a `fail` is a fact (a path in backticks under
-a root folder that doesn't exist, an `npm run` script `package.json` doesn't define, a P number a
-skill cites that `principles.md` doesn't have), a `report`
-needs judgement (a dead path in an accepted ADR, fixed by a new ADR; always-loaded files over
-1,200 words, `architecture.md` over 2,500 or `security.md` over 1,500 (a `Word budget:` line in
-AGENTS.md changes them), and dates or "used to" in a *Why* or a heading, routed by `/craft:wrap-up`;
-an ADR still `Proposed` 14
-days after its first commit or already linked from `architecture.md`, settled through
-`/craft:adr`; a paragraph in the repo's own `SKILL.md` that reads like a rule and cites no P
-number, a rule only that skill has; a principle whose *Check*
-names no test, command, CI or eval, no issue and no `No script: <reason>`, fixed by filing the
-check through `/craft:issue` or writing the reason, on the user's OK). `fixWith` names the skill
-that fixes it, and `perCheck` counts findings per check (`checks` is the number of review-only
-rules, the one to bring down). It exits 1 when anything fails; that is a finding, not a script
-error.
+`drift.mjs` says whether what the files say is still true (standard v3). Its JSON is `findings`, each `{ check, level, file, line, message, fixWith }`, plus
+`perCheck`, the count per check. A `fail` is a fact; a `report` needs judgement. It exits 1 when
+anything fails; that is a finding, not a script error.
+
+| Check | Level | Finds | `fixWith` |
+|---|---|---|---|
+| `paths` | fail | A path in backticks under a root folder that doesn't exist; an `npm run` script `package.json` doesn't define | `/craft:scaffold check` (this skill, Step 5) |
+| `paths` | report | The same, in an accepted or superseded ADR | `/craft:adr` (a new ADR, never an edit) |
+| `skills` | fail | A P number a repo's own `SKILL.md` cites that `principles.md` doesn't have | `/craft:scaffold check` |
+| `skills` | report | A paragraph in a repo's own `SKILL.md` that reads like a rule (always, never, must, do not) and cites no P number: a rule only that skill has? | `/craft:scaffold check`: cite the P number, or move the rule to `principles.md` |
+| `checks` | report | A principle whose *Check* names no command, test, lint rule, CI, eval or hook, links no issue and gives no `No script: <reason>`; the count is the repo's review-only rules | `/craft:issue` (the check to add), or the reason written in |
+| `adrs` | report | An ADR still `Proposed` 14 days after its first commit, or already linked from `architecture.md` | `/craft:adr` (accept, reject or supersede) |
+| `budget` | report | Always-loaded files (CLAUDE.md, AGENTS.md and CLAUDE.md's imports) over 1,200 words, `architecture.md` over 2,500, `security.md` over 1,500; a date or "used to" in a *Why* or a heading | `/craft:wrap-up` (route the text to its file), or a `Word budget:` line in AGENTS.md |
 
 If `node` fails (not installed, or a version-manager shim with no default), don't debug it.
 Gather the same facts with Glob/Read/Grep and say the script was skipped.
 
-**Drift is a candidate, not a verdict.** For each finding, read the sentence around it:
-a path the doc says is generated, optional or in another repository is fine. The rest are ⚠️
-rows in Step 3 ("architecture.md names `packages/action/`, which no longer exists"), fixed in
-Step 5 with the smallest edit that makes the doc true again. Diagrams are
-`/xray:check-diagrams`' job and `security.md` is `/craft:security check`'s: point to them
-instead of re-checking.
+**Drift is a candidate, not a verdict.** For each finding, read the sentence around it: a path
+the doc says is generated, optional or in another repository is fine. The rest are ⚠️ rows in
+Step 3, each with its `fixWith`. Fails and the `scaffold check` reports are fixed in Step 5 with
+the smallest edit that makes the doc true again; the others are offered through the skill
+`fixWith` names. Nothing is fixed without the user's OK. A report the user keeps on purpose is
+waved off in writing (standard v3): a `Word budget:` line, or a note in AGENTS.md saying why it
+stands. Diagrams are `/xray:check-diagrams`' job and `security.md` is
+`/craft:security check`'s: point to them instead of re-checking.
 
 ## Step 1b — Upgrade a repo that is behind
 
@@ -121,6 +120,11 @@ document table. A repo whose version is current skips this step.
 | CLAUDE.md | ⚠️ | not a shim; 3 dated headings (session log) |
 | security.md | ❌ | missing |
 | decisions.md | ⚠️ | 0012 not indexed |
+…
+
+Drift: 1 fail, 3 report (paths 1, checks 2)
+| ⚠️ | architecture.md:40 | names `packages/action/`, which the repo no longer has | → /craft:scaffold check |
+| ⚠️ | principles.md:18 | P2 is checked only by review | → /craft:issue |
 …
 Creating now: security.md, .editorconfig
 Proposed changes (need your OK): see below
