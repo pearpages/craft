@@ -90,6 +90,20 @@ test('the always-loaded set is CLAUDE.md, AGENTS.md and what CLAUDE.md imports, 
   rmSync(bare, { recursive: true });
 });
 
+test('the repo\'s own skills are read: .claude/skills and plugins/*/skills, nothing else', () => {
+  const root = repo({
+    '.claude/skills/ship/SKILL.md': 'ship',
+    'plugins/kit/skills/plan/SKILL.md': 'plan',
+    'docs/SKILL.md': 'not a skill',
+    'node_modules/x/skills/y/SKILL.md': 'vendored',
+  });
+  assert.deepEqual(readRepo(root).skills.map((s) => [s.path, s.text]), [
+    ['.claude/skills/ship/SKILL.md', 'ship'],
+    ['plugins/kit/skills/plan/SKILL.md', 'plan'],
+  ]);
+  rmSync(root, { recursive: true });
+});
+
 test('a file created but not yet added still exists; a deleted tracked file does not', () => {
   const root = repo({ 'src/kept.js': '', 'src/gone.js': '' });
   writeFileSync(join(root, 'src/new.js'), '');
