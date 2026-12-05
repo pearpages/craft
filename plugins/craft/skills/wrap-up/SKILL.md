@@ -30,6 +30,19 @@ git -C <repo> stash list
 Note files changed outside any repository too (a settings file under `~/`), and say whether that
 folder is under git.
 
+**Is what the session touched still true?** For each repository that has an `AGENTS.md`, run
+craft's drift check (standard v3):
+
+```bash
+node ${CLAUDE_PLUGIN_ROOT}/skills/scaffold/scripts/drift/drift.mjs <repo> --json
+```
+
+Keep only the findings whose `file` the session changed: the files in `git status --short`, plus
+those the session's own commits touched (`git show --name-only --format= <sha>` for each commit
+the conversation made). The rest are older; `/craft:scaffold check` is where they get looked at.
+Each kept finding is a **Drift** row in Step 3, with its `fixWith` as where it goes. If `node`
+fails (missing, or a shim with no default), say the check was skipped and carry on.
+
 ## Step 2: what the conversation decided
 
 Read back through the session and pull out each outcome git can't see. One line each:
@@ -45,6 +58,7 @@ Read back through the session and pull out each outcome git can't see. One line 
 | To-do | work mentioned, deferred, or left half done | an issue via `/craft:issue` |
 | Done | an open issue the session finished | close it (`Fixes #N` in the next commit, or `gh issue close` on OK) |
 | Taste | how the user wants the agent to work or report | a personal memory, only if it passes the admission test (§ 3b of the contract) |
+| Drift | a `drift.mjs` finding in a file the session changed (Step 1): a dead path, history in a rule, a rule only a skill has | the skill its `fixWith` names; a report the user keeps on purpose is waved off in writing |
 
 **Is the lesson generic?** For each mistake, rule or pitfall, ask whether it would bite any
 project that follows the standard, not just this one (a gap in a skill, a missing file in the
@@ -68,6 +82,7 @@ Show a single table, grouped by repository:
 | 1 | craft | to-do | Build /craft:plan | issue (type:feature, area:dx) |
 | 2 | xray | decision | Plugin stays about analysis | ADR-0025 is Proposed: accept? |
 | 3 | xray | pitfall | Stale plugin cache → "unknown command" | AGENTS.md Pitfalls |
+| 4 | craft | drift | `AGENTS.md:31` names `scripts/old.mjs`, which the repo no longer has | fix the path (/craft:scaffold check) |
 ```
 
 Then ask once: apply all, pick by number, or skip. Apply only what is approved:

@@ -16,6 +16,7 @@ accepted.
 | [0003](docs/adr/0003-versioned-knowledge-standard.md) | Version the knowledge standard, and sweep every repository for upgrades | Accepted | 2026-11-09 |
 | [0004](docs/adr/0004-node-test-runner-for-scripts.md) | Test the bundled scripts with Node's built-in test runner | Accepted | 2026-11-09 |
 | [0005](docs/adr/0005-script-bugs-take-unit-tests.md) | A bug in a script's logic is pinned by a unit test, not an eval case | Accepted | 2026-11-09 |
+| [0006](docs/adr/0006-standard-checks-knowledge-is-true.md) | The standard checks that knowledge is still true: fail on facts, report on judgement | Accepted | 2026-12-05 |
 
 ## Format
 

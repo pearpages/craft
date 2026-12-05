@@ -15,16 +15,17 @@ CI step, hook).
 that measures or explains code belongs in xray's plugin.
 *Why:* each plugin's prefix should say what its skills do; `/xray:` means xray's analysis,
 `/craft:` means the way of working. [ADR-0002](docs/adr/0002-craft-plugin-repository.md)
-*Check:* review.
+*Check:* No script: whether a skill shapes the way of working or analyses code is a judgement,
+made in review.
 
 **P2. A skill reads only its own plugin's files and the repository it runs on.** No paths into
 `~/.claude/skills` or any other personal folder.
 *Why:* the plugin is public; anyone who installs it lacks the owner's personal files.
-*Check:* review.
+*Check:* review until a test greps the skills for personal paths (#52).
 
 **P3. A skill never commits, pushes or opens issues without the user's OK.**
 *Why:* those reach other people and can't be quietly undone. *Check:* review; each SKILL.md
-states it.
+states it, and a test will fail when one doesn't (#52).
 
 ## Process
 
@@ -32,12 +33,15 @@ states it.
 built → `architecture.md`; why → an ADR; work → GitHub Issues; risk → `security.md`.
 *Why:* a session log in the agent file hides decisions from the next person.
 [ADR-0001](docs/adr/0001-project-knowledge-files.md)
+*Check:* `node plugins/craft/skills/scaffold/scripts/drift/drift.mjs .` reports dated history and
+an agent file over its word budget; where the rest belongs is review.
 
 **P5. A change to what the standard asks of a repository adds a version.** A new file, section
 or rule that repositories must follow gets an entry in `plugins/craft/references/standard-changes.md`,
 with checkable bullets, in the same commit. A change that asks nothing of repositories doesn't.
 *Why:* repositories scaffolded earlier only learn about a change through that file.
-[ADR-0003](docs/adr/0003-versioned-knowledge-standard.md) *Check:* review.
+[ADR-0003](docs/adr/0003-versioned-knowledge-standard.md) *Check:* No script: whether a change
+asks something new of repositories is a judgement, made in review.
 
 ## Tests
 
