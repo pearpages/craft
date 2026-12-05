@@ -30,6 +30,7 @@ look them up before Step 6, never assume them.
 | `LICENSE` | Only when distributed/public | Matches `package.json` `license`; README names it |
 | `.gitignore`, `.editorconfig`, `.git` | Repo basics | Present |
 | Standard version | The line `Knowledge standard: craft vN` in AGENTS.md | `N` is the newest version in `${CLAUDE_PLUGIN_ROOT}/references/standard-changes.md` |
+| Knowledge folder | Only when principles, architecture, decisions and security aren't at the root: the line `` Knowledge files: `<folder>/` `` in AGENTS.md (standard v4) | The files and `adr/` (or `docs/adr/`) are in that folder; README, AGENTS.md and CLAUDE.md stay at the root |
 
 Templates live in `${CLAUDE_PLUGIN_ROOT}/skills/scaffold/templates/`. `{{…}}` marks a placeholder.
 **Never leave a `{{…}}` in an output file.** Replace it with drafted content, or with
@@ -49,9 +50,9 @@ node ${CLAUDE_PLUGIN_ROOT}/skills/scaffold/scripts/check.mjs <path>
 node ${CLAUDE_PLUGIN_ROOT}/skills/scaffold/scripts/drift/drift.mjs <path> --json
 ```
 
-The output is JSON facts: file presence and line counts, `entry` (CLAUDE.md imports, whether
+The output is JSON facts: `knowledgeDir` (the folder AGENTS.md names for the knowledge files, `''` for the root; every other fact looks there), file presence and line counts, `entry` (CLAUDE.md imports, whether
 it is a shim, extra lines, the links in AGENTS.md
-including `agentsLinksIssues`), `adrs` (unindexed, dangling, missing status), `issues` (the
+including `agentsLinksIssues`), `adrs` (where they are, unindexed, dangling, missing status), `issues` (the
 GitHub remote and its issues URL), `standard` (the repo's version line, the newest version,
 and `behind`), `legacyTasks` (a `tasks.md` that still exists: its size and
 open checkboxes), cross-links, README facts,
@@ -137,7 +138,8 @@ everything is ✅.
 
 ## Step 4 — Create what's missing (no confirmation needed)
 
-For each ❌ file, fill its template with drafted content:
+For each ❌ file, fill its template with drafted content. When `knowledgeDir` names a folder,
+principles, architecture, decisions, security and new ADRs go there, not at the root:
 
 - **AGENTS.md:** a one-paragraph summary, the document table, and the working rules as
   written. Real dev commands come from the manifest scripts or Makefile, with one-shot test

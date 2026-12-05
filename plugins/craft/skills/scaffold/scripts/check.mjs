@@ -4,8 +4,9 @@
 // Usage: node check.mjs [repoPath]   → JSON on stdout. Zero dependencies.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { knowledgeDir } from './drift/read.mjs';
 
 const root = resolve(process.argv[2] ?? '.');
 const read = (p) => {
@@ -29,17 +30,23 @@ const imports = (md) =>
 const KNOWLEDGE = ['README.md', 'AGENTS.md', 'CLAUDE.md', 'principles.md', 'architecture.md', 'decisions.md', 'security.md'];
 const LINKED_FROM_AGENTS = ['principles.md', 'architecture.md', 'decisions.md', 'security.md'];
 
+// Standard v4: the knowledge files may live in a folder AGENTS.md names (ADR-0007).
+const agents = read('AGENTS.md');
+const dir = knowledgeDir(agents);
+const AT_ROOT = new Set(['README.md', 'AGENTS.md', 'CLAUDE.md']);
+const at = (f) => (AT_ROOT.has(f) ? f : dir + f);
+const readDoc = (f) => read(at(f));
+
 const files = {};
 for (const f of KNOWLEDGE) {
-  const c = read(f);
+  const c = readDoc(f);
   files[f] = { exists: c != null, lines: lines(c) };
 }
 // Standard v2: architecture.md has a heading about testing
-files['architecture.md'].testingSection = /^#{2,4} .*\btest/im.test(read('architecture.md') ?? '');
+files['architecture.md'].testingSection = /^#{2,4} .*\btest/im.test(readDoc('architecture.md') ?? '');
 
 // Entry files
 const claude = read('CLAUDE.md');
-const agents = read('AGENTS.md');
 const claudeImports = imports(claude);
 const claudeNonImportLines = (claude ?? '')
   .split('\n')
@@ -49,10 +56,10 @@ const agentsLinks = new Set(linkTargets(agents));
 
 const entry = {
   claudeImportsAgents: claudeImports.includes('AGENTS.md'),
-  claudeImportsPrinciples: claudeImports.includes('principles.md'),
+  claudeImportsPrinciples: claudeImports.includes(at('principles.md')),
   claudeIsShim: claude != null && claudeNonImportLines.length === 0,
   claudeExtraLines: claudeNonImportLines.length,
-  agentsLinks: Object.fromEntries(LINKED_FROM_AGENTS.map((f) => [f, agentsLinks.has(f)])),
+  agentsLinks: Object.fromEntries(LINKED_FROM_AGENTS.map((f) => [f, agentsLinks.has(at(f))])),
   agentsLinksLicense: agentsLinks.has('LICENSE'),
   agentsLinksIssues: [...agentsLinks].some((l) => /^https:\/\/github\.com\/[^/]+\/[^/]+\/issues\/?$/.test(l)),
 };
@@ -72,19 +79,20 @@ const standard = {
 };
 standard.behind = standard.current != null && standard.repo < standard.current;
 
-// ADRs
-const adrDir = join(root, 'docs/adr');
-const adrFiles = existsSync(adrDir)
-  ? readdirSync(adrDir).filter((f) => /^\d{4}-.*\.md$/.test(f)).sort()
-  : [];
-const decisions = read('decisions.md');
-const decisionLinks = new Set(linkTargets(decisions));
+// ADRs: in docs/adr/, or the knowledge folder's docs/adr/ or adr/
+const adrsIn = (rel) => (existsSync(join(root, rel)) ? readdirSync(join(root, rel)).filter((f) => /^\d{4}-.*\.md$/.test(f)).sort() : []);
+const adrRel = [`${dir}docs/adr`, `${dir}adr`].find((d) => adrsIn(d).length) ?? `${dir}docs/adr`;
+const adrFiles = adrsIn(adrRel);
+const decisions = readDoc('decisions.md');
+// decisions.md's links, as repo paths (it may sit in the knowledge folder)
+const decisionLinks = new Set(linkTargets(decisions).filter((l) => !/^[a-z]+:/i.test(l)).map((l) => normalize(join(dir, l))));
 const adrs = {
-  dir: existsSync(adrDir),
+  dir: existsSync(join(root, adrRel)),
+  path: adrRel,
   count: adrFiles.length,
-  unindexed: adrFiles.filter((f) => !decisionLinks.has(`docs/adr/${f}`)),
-  dangling: [...decisionLinks].filter((l) => l.startsWith('docs/adr/') && !existsSync(join(root, l))),
-  missingStatus: adrFiles.filter((f) => !/\*\*Status:\*\*/i.test(read(`docs/adr/${f}`) ?? '')),
+  unindexed: adrFiles.filter((f) => !decisionLinks.has(`${adrRel}/${f}`)),
+  dangling: [...decisionLinks].filter((l) => l.startsWith(`${adrRel}/`) && !existsSync(join(root, l))),
+  missingStatus: adrFiles.filter((f) => !/\*\*(?:Status|Estat|Estado):\*\*/i.test(read(`${adrRel}/${f}`) ?? '')),
 };
 
 // Work is tracked in GitHub Issues. A tasks.md is legacy: its open work has to move to issues.
@@ -107,7 +115,7 @@ const issues = {
 // Cross-links between the knowledge files
 const crossLinks = {};
 for (const f of ['principles.md', 'architecture.md', 'decisions.md', 'security.md']) {
-  const c = read(f);
+  const c = readDoc(f);
   if (c != null) crossLinks[f] = linkTargets(c).filter((t) => KNOWLEDGE.includes(t));
 }
 
@@ -137,13 +145,13 @@ const license = {
 // TODOs left in knowledge files
 const todos = {};
 for (const f of KNOWLEDGE) {
-  const n = (read(f)?.match(/\bTODO\b/g) ?? []).length;
+  const n = (readDoc(f)?.match(/\bTODO\b/g) ?? []).length;
   if (n) todos[f] = n;
 }
 
 // Unfilled template placeholders — must be zero after /scaffold
 const placeholders = {};
-for (const f of [...KNOWLEDGE, ...adrFiles.map((a) => `docs/adr/${a}`), 'LICENSE']) {
+for (const f of [...KNOWLEDGE.map(at), ...adrFiles.map((a) => `${adrRel}/${a}`), 'LICENSE']) {
   const n = (read(f)?.match(/\{\{[^}]+\}\}/g) ?? []).length;
   if (n) placeholders[f] = n;
 }
@@ -160,4 +168,4 @@ const basics = {
 };
 basics.isNew = basics.topLevel.filter((f) => !f.startsWith('.')).length === 0;
 
-console.log(JSON.stringify({ root, files, standard, entry, adrs, issues, legacyTasks, crossLinks, readme: readmeFacts, license, todos, placeholders, basics }, null, 2));
+console.log(JSON.stringify({ root, knowledgeDir: dir, files, standard, entry, adrs, issues, legacyTasks, crossLinks, readme: readmeFacts, license, todos, placeholders, basics }, null, 2));

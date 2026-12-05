@@ -58,6 +58,7 @@ function whys(text) {
  */
 export function budget(snapshot) {
   const { docs, alwaysLoaded } = snapshot;
+  const at = (f) => snapshot.where?.[f] ?? f;
   const limit = budgets(docs['AGENTS.md']);
   const findings = [];
   const found = (file, line, message) => findings.push({ check: 'budget', level: 'report', file, line, message, fixWith: '/craft:wrap-up' });
@@ -69,17 +70,17 @@ export function budget(snapshot) {
   }
   for (const file of ['architecture.md', 'security.md']) {
     if (docs[file] == null || count(docs[file]) <= limit[file]) continue;
-    found(file, 1, `has ${n(count(docs[file]))} words, over the ${n(limit[file])} budget: cut what the code or an ADR already says, or raise the budget with a \`Word budget:\` line in AGENTS.md`);
+    found(at(file), 1, `has ${n(count(docs[file]))} words, over the ${n(limit[file])} budget: cut what the code or an ADR already says, or raise the budget with a \`Word budget:\` line in AGENTS.md`);
   }
 
   for (const w of whys(docs['principles.md'] ?? '')) {
     const hit = prose(w.text).match(HISTORY);
-    if (hit) found('principles.md', w.line, `a *Why* keeps history ("${hit[0]}"): say why the rule holds now, and leave how it got here to git or an ADR`);
+    if (hit) found(at('principles.md'), w.line, `a *Why* keeps history ("${hit[0]}"): say why the rule holds now, and leave how it got here to git or an ADR`);
   }
   for (const file of [...new Set([...loaded, 'architecture.md', 'security.md'])]) {
     (docs[file] ?? '').split('\n').forEach((line, i) => {
       if (HEADING.test(line) && HISTORY.test(prose(line))) {
-        found(file, i + 1, `the heading "${line.trim()}" is dated, a session log's mark: route what it holds to its file, and drop the heading`);
+        found(at(file), i + 1, `the heading "${line.trim()}" is dated, a session log's mark: route what it holds to its file, and drop the heading`);
       }
     });
   }

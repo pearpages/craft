@@ -58,3 +58,15 @@ The knowledge stays true, not just present: `drift.mjs` checks it
       `AGENTS.md`, an ADR accepted or superseded, a skill line given its P number, or a note in
       `AGENTS.md` saying why the rest stand.
 - [ ] `AGENTS.md` carries the line `Knowledge standard: craft v3`.
+
+## v4 — 2026-12-05
+
+A repository may keep its knowledge files in a folder instead of the root
+([ADR-0007](../../../docs/adr/0007-knowledge-files-folder.md)), and says so where every agent
+reads first.
+
+- [ ] If `principles.md`, `architecture.md`, `decisions.md` and `security.md` aren't at the root,
+      `AGENTS.md` has the line `` Knowledge files: `<folder>/` ``, and the ADRs are in
+      `<folder>/adr/` or `<folder>/docs/adr/`. `README.md`, `AGENTS.md` and `CLAUDE.md` stay at
+      the root. Files at the root need no line.
+- [ ] `AGENTS.md` carries the line `Knowledge standard: craft v4`.

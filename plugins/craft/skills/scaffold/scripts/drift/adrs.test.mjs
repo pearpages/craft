@@ -42,3 +42,8 @@ test('Accepted, Superseded and a missing Status line are not reported (check.mjs
   const linked = '[a](docs/adr/0001-x.md) [b](docs/adr/0002-x.md) [c](docs/adr/0003-x.md)';
   assert.deepEqual(run([adr(1, 'Accepted', daysAgo(90)), adr(2, 'Superseded', daysAgo(90)), adr(3, null, daysAgo(90))], linked), []);
 });
+
+test('the line that links it names architecture.md where the repo keeps it', () => {
+  const s = { ...snap([adr(1, 'Proposed')], '[x](adr/0001-x.md)'), where: { 'architecture.md': 'project-docs/architecture.md' } };
+  assert.match(adrs(s, { now: NOW })[0].message, /project-docs\/architecture\.md:1/);
+});
