@@ -104,6 +104,23 @@ test('the repo\'s own skills are read: .claude/skills and plugins/*/skills, noth
   rmSync(root, { recursive: true });
 });
 
+test('statuses in Catalan and Spanish read as the house spelling', () => {
+  const root = repo({
+    'docs/adr/0001-a.md': '- **Estat:** Acceptada',
+    'docs/adr/0002-b.md': '- **Estat:** Proposada',
+    'docs/adr/0003-c.md': '- **Estado:** Sustituido por 0004',
+    'docs/adr/0004-d.md': '- **Estat:** Substituïda per 0005',
+  });
+  assert.deepEqual(readRepo(root).adrs.map((a) => a.status), ['Accepted', 'Proposed', 'Superseded', 'Superseded']);
+  rmSync(root, { recursive: true });
+});
+
+test('the root .gitignore patterns come with the snapshot, without comments or negations', () => {
+  const root = repo({ '.gitignore': '# cache\ndata/tiles/\n\n!keep.log\n*.log\n' });
+  assert.deepEqual(readRepo(root).ignored, ['data/tiles/', '*.log']);
+  rmSync(root, { recursive: true });
+});
+
 test('a file created but not yet added still exists; a deleted tracked file does not', () => {
   const root = repo({ 'src/kept.js': '', 'src/gone.js': '' });
   writeFileSync(join(root, 'src/new.js'), '');

@@ -1,8 +1,12 @@
 // Drift check: skills cite the project's rules; they don't keep rules of their own. A P number a
-// skill cites must exist in principles.md (fail); a paragraph that reads like a rule (always,
-// never, must, do not) and cites none is a report: a rule only this skill has? Pure.
+// skill cites must exist in principles.md (fail); a paragraph that reads like a rule (never,
+// do not) and cites none is a report: a rule only this skill has? Pure.
 
-const RULE_WORD = /(?<![\w-])(?:always|never|must|do not)(?![\w-])/i;
+/**
+ * Formal prohibitions. On 18 repos (#44), `must` and `always` mostly flagged procedure steps and
+ * `don't` the skill's own scope ("don't change any wording"); these two cut the reports by a third.
+ */
+const RULE_WORD = /(?<![\w-])(?:never|do not)(?![\w-])/i;
 const CITE = /\bP(\d+)\b/g;
 const START = /^\s*(?:[-*]\s+)?\*\*(P\d+)\b/gm;
 
