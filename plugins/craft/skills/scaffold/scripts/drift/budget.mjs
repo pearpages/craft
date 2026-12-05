@@ -1,6 +1,6 @@
 // Drift check: what an agent pays to read the knowledge, and history kept where only rules belong.
 // Word budgets for the always-loaded files, architecture.md and security.md; dates and "used to"
-// in a principle's *Why* or in a heading. Pure.
+// anywhere in a principle or in a heading. Pure.
 
 /** Default budgets, in words. A `Word budget:` line in AGENTS.md raises or lowers any of them. */
 const BUDGETS = { 'always-loaded': 1200, 'architecture.md': 2500, 'security.md': 1500 };
@@ -11,9 +11,7 @@ const HISTORY = new RegExp(
   `\\b\\d{4}-\\d{2}(?:-\\d{2})?\\b|\\b${MONTH} \\d{4}\\b|\\brewritten on\\b|(?<!\\b(?:is|are|was|were|be|been|being|gets?|got) )\\bused to\\b`,
   'i',
 );
-const WHY = /[*_]{1,2}Why:?[*_]{1,2}:?/;
-const CHECK = /[*_]{1,2}(?:Check|Comprovació|Comprobación)(?::[*_]{1,2}|[*_]{1,2}:)/;
-const RULE_START = /^\s*(?:[-*]\s+)?\*\*P\d+\b/;
+const RULE_START = /^\s*(?:[-*]\s+)?\*\*(P\d+)\b/;
 const HEADING = /^#{1,6}\s/;
 
 const count = (text) => text.split(/\s+/).filter(Boolean).length;
@@ -32,25 +30,20 @@ function budgets(agents = '') {
   return out;
 }
 
-/** Each *Why* in principles.md: its line and text, up to its *Check*, a blank line, the next rule or a heading. */
-function whys(text) {
-  const lines = text.split('\n');
+/** Every line of every principle in principles.md, from its `**Pn.` to the next rule or heading, with its P number. */
+function ruleLines(text) {
   const found = [];
-  lines.forEach((line, i) => {
-    const at = line.search(WHY);
-    if (at === -1) return;
-    let body = line.slice(at);
-    for (let j = i + 1; j < lines.length && !CHECK.test(body) && lines[j].trim() && !RULE_START.test(lines[j]) && !HEADING.test(lines[j]); j++) {
-      body += ` ${lines[j]}`;
-    }
-    const check = body.search(CHECK);
-    found.push({ line: i + 1, text: check === -1 ? body : body.slice(0, check) });
+  let rule = null;
+  text.split('\n').forEach((line, i) => {
+    if (HEADING.test(line)) rule = null;
+    rule = line.match(RULE_START)?.[1] ?? rule;
+    if (rule) found.push({ rule, line: i + 1, text: line });
   });
   return found;
 }
 
 /**
- * Knowledge files over their word budget, and history in a principle's *Why* or in a heading.
+ * Knowledge files over their word budget, and history anywhere in a principle or in a heading.
  * @param {import('./read.mjs').Snapshot} snapshot
  * @returns {import('./finding.mjs').Finding[]} reports, fixed with `/craft:wrap-up`: it routes what
  *   doesn't belong in the always-loaded files to the file it belongs in, and history to git or an ADR
@@ -73,9 +66,13 @@ export function budget(snapshot) {
     found(at(file), 1, `has ${n(count(docs[file]))} words, over the ${n(limit[file])} budget: cut what the code or an ADR already says, or raise the budget with a \`Word budget:\` line in AGENTS.md`);
   }
 
-  for (const w of whys(docs['principles.md'] ?? '')) {
-    const hit = prose(w.text).match(HISTORY);
-    if (hit) found(at('principles.md'), w.line, `a *Why* keeps history ("${hit[0]}"): say why the rule holds now, and leave how it got here to git or an ADR`);
+  let last = { rule: null, line: 0 }; // a note wrapped over consecutive lines is one finding
+  for (const r of ruleLines(docs['principles.md'] ?? '')) {
+    const hit = prose(r.text).match(HISTORY);
+    if (!hit) continue;
+    const same = r.rule === last.rule && r.line === last.line + 1;
+    last = r;
+    if (!same) found(at('principles.md'), r.line, `${r.rule} keeps history ("${hit[0]}"): say what holds now, and leave how it got here to git or an ADR`);
   }
   for (const file of [...new Set([...loaded, 'architecture.md', 'security.md'])]) {
     (docs[file] ?? '').split('\n').forEach((line, i) => {
