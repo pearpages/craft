@@ -70,7 +70,7 @@ anything fails; that is a finding, not a script error.
 | `skills` | report | A paragraph in a repo's own `SKILL.md` that reads like a rule (never, do not) and cites no P number: a rule only that skill has? | `/craft:scaffold check`: cite the P number, or move the rule to `principles.md` |
 | `checks` | report | A principle whose *Check* names no command, test, lint rule, CI, eval or hook, links no issue and gives no `No script: <reason>`; the count is the repo's review-only rules | `/craft:issue` (the check to add), or the reason written in |
 | `adrs` | report | An ADR still `Proposed` 14 days after its first commit, or already linked from `architecture.md` | `/craft:adr` (accept, reject or supersede) |
-| `budget` | report | Always-loaded files (CLAUDE.md, AGENTS.md and CLAUDE.md's imports) over 1,200 words, `architecture.md` over 2,500, `security.md` over 1,500; a date or "used to" in a *Why* or a heading | `/craft:wrap-up` (route the text to its file), or a `Word budget:` line in AGENTS.md |
+| `budget` | report | Always-loaded files (CLAUDE.md, AGENTS.md and CLAUDE.md's imports) over 1,200 words, `architecture.md` over 2,500, `security.md` over 1,500; a date or "used to" anywhere in a principle, or in a heading | `/craft:wrap-up` (route the text to its file), or a `Word budget:` line in AGENTS.md |
 
 If `node` fails (not installed, or a version-manager shim with no default), don't debug it.
 Gather the same facts with Glob/Read/Grep and say the script was skipped.
