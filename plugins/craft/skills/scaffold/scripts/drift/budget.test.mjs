@@ -60,3 +60,8 @@ test('a dated heading in a knowledge file is reported (the session-log smell che
   assert.deepEqual(dated({ 'CLAUDE.md': '@AGENTS.md\n\n## Session 2026-11-30\n\nnotes', 'AGENTS.md': '## Setup\n\n## Changes, November 2026' }),
     [['CLAUDE.md', 3], ['AGENTS.md', 3]]);
 });
+
+test('a dated Why is reported in principles.md where the repo keeps it', () => {
+  const s = { ...snap({ 'AGENTS.md': '', 'principles.md': '**P1. R.**\n*Why:* rewritten on 2026-11-02.' }), where: { 'principles.md': 'project-docs/principles.md' } };
+  assert.deepEqual(budget(s).map((f) => [f.file, f.line]), [['project-docs/principles.md', 2]]);
+});

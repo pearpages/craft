@@ -68,3 +68,8 @@ test('the label in Catalan or Spanish is read too', () => {
 test('no principles.md, no findings', () => {
   assert.deepEqual(checks(snap(null)), []);
 });
+
+test('a finding names principles.md where the repo keeps it', () => {
+  const s = { ...snap(`**P1. R.** *Check:* review.`), where: { 'principles.md': 'project-docs/principles.md' } };
+  assert.equal(checks(s)[0].file, 'project-docs/principles.md');
+});

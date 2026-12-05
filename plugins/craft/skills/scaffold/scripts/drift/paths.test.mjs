@@ -86,3 +86,8 @@ test('NN, XX and YYYY segments are placeholders, not paths', () => {
 test('a script glob is not a script', () => {
   assert.deepEqual(paths(snap({ docs: { 'README.md': '| `npm run data:*` | `npm run data:` |' }, scripts: new Set(['data:fetch']) })), []);
 });
+
+test('a finding names the doc where the repo keeps it', () => {
+  const s = { ...snap({ docs: { 'architecture.md': '`src/gone.js`' }, files: ['src/a.js'] }), where: { 'architecture.md': 'project-docs/architecture.md' } };
+  assert.equal(paths(s)[0].file, 'project-docs/architecture.md');
+});

@@ -43,7 +43,7 @@ function existsIn(snapshot) {
  */
 export function paths(snapshot) {
   const sources = [
-    ...DOCS.filter((f) => snapshot.docs[f] != null).map((f) => ({ file: f, text: snapshot.docs[f], frozen: false })),
+    ...DOCS.filter((f) => snapshot.docs[f] != null).map((f) => ({ file: snapshot.where?.[f] ?? f, text: snapshot.docs[f], frozen: false })),
     ...snapshot.adrs.map((a) => ({ file: a.path, text: a.text, frozen: FROZEN.has(a.status) })),
   ];
   const exists = existsIn(snapshot);

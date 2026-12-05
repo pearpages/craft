@@ -51,7 +51,7 @@ export function checks(snapshot) {
   const findings = [];
   for (const p of principles(text)) {
     const at = p.lines.findIndex((l) => CHECK.test(l));
-    const found = (line, message) => findings.push({ check: 'checks', level: 'report', file: 'principles.md', line, message, fixWith: '/craft:issue' });
+    const found = (line, message) => findings.push({ check: 'checks', level: 'report', file: snapshot.where?.['principles.md'] ?? 'principles.md', line, message, fixWith: '/craft:issue' });
     if (at === -1) {
       found(p.line, `${p.id} has no *Check* line: ${ASK}`);
       continue;

@@ -17,6 +17,7 @@ accepted.
 | [0004](docs/adr/0004-node-test-runner-for-scripts.md) | Test the bundled scripts with Node's built-in test runner | Accepted | 2026-11-09 |
 | [0005](docs/adr/0005-script-bugs-take-unit-tests.md) | A bug in a script's logic is pinned by a unit test, not an eval case | Accepted | 2026-11-09 |
 | [0006](docs/adr/0006-standard-checks-knowledge-is-true.md) | The standard checks that knowledge is still true: fail on facts, report on judgement | Accepted | 2026-12-05 |
+| [0007](docs/adr/0007-knowledge-files-folder.md) | A repository may keep its knowledge files in a folder, named in AGENTS.md | Accepted | 2026-12-05 |
 
 ## Format
 

@@ -25,7 +25,8 @@ export function adrs(snapshot, { now }) {
     const days = adr.firstCommit ? Math.floor((now - adr.firstCommit) / DAY) : 0;
     let message;
     if (link !== -1) {
-      message = `still Proposed, but architecture.md:${lineAt(architecture, link)} already builds on it: accept it, or take it out of architecture.md`;
+      const arch = snapshot.where?.['architecture.md'] ?? 'architecture.md';
+      message = `still Proposed, but ${arch}:${lineAt(architecture, link)} already builds on it: accept it, or take it out of ${arch}`;
     } else if (days > MAX_DAYS) {
       message = `still Proposed ${days} days after it was first committed: accept, reject or supersede it`;
     } else continue;

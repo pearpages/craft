@@ -7,6 +7,20 @@ import { dirname, join, normalize, resolve } from 'node:path';
 
 /** The knowledge files a check may read, when they exist. */
 export const KNOWLEDGE = ['README.md', 'AGENTS.md', 'CLAUDE.md', 'principles.md', 'architecture.md', 'decisions.md', 'security.md'];
+/** These stay at the root even when the rest live in a knowledge folder (ADR-0007). */
+const AT_ROOT = new Set(['README.md', 'AGENTS.md', 'CLAUDE.md']);
+
+/**
+ * The folder AGENTS.md's `Knowledge files:` line names, with a trailing `/`, or `''` for the root.
+ * A folder outside the repository (`../`, `/`, `~`) is ignored. Shared by check.mjs.
+ * @param {string | null} agents AGENTS.md's text
+ * @example knowledgeDir('Knowledge files: `project-docs/`') // → 'project-docs/'
+ */
+export function knowledgeDir(agents) {
+  const dir = (agents ?? '').match(/^[-*\s]*Knowledge files:\s*`?([^`\s]+)`?\s*$/im)?.[1];
+  if (!dir || /^[/~]|(^|\/)\.\.(\/|$)/.test(dir)) return '';
+  return `${dir.replace(/^\.\//, '').replace(/\/+$/, '')}/`;
+}
 /** A skill the repository keeps for itself or ships in a plugin. */
 const SKILL_FILE = /^(?:\.claude\/skills|plugins\/[^/]+\/skills)\/.+\/SKILL\.md$/;
 const SKIP = new Set(['.git', 'node_modules', 'dist', 'build', 'coverage', '.cache']);
@@ -35,6 +49,7 @@ export const runGit = (root, args) =>
  *   root: string,
  *   git: boolean,
  *   docs: Record<string, string>,
+ *   where: Record<string, string>,
  *   adrs: Adr[],
  *   paths: Set<string>,
  *   topLevel: string[],
@@ -43,7 +58,8 @@ export const runGit = (root, args) =>
  *   skills: { path: string, text: string }[],
  *   ignored: string[],
  * }} Snapshot
- *   `docs`: the knowledge files that exist, by name. `paths`: every file and folder in the working
+ *   `docs`: the knowledge files that exist, by name. `where`: each one's path, in the knowledge
+ *   folder AGENTS.md names (ADR-0007) or at the root; checks report findings there. `paths`: every file and folder in the working
  *   tree, relative to root (git's tracked and untracked-but-not-ignored files that still exist, or
  *   a walk outside git). `scripts`: package.json's scripts and its workspaces', null with no package.json.
  *   `alwaysLoaded`: what an agent reads every session, in load order: CLAUDE.md, AGENTS.md, and every
@@ -71,9 +87,12 @@ export function readRepo(root, { git = runGit } = {}) {
     }
   };
 
+  const dir = knowledgeDir(read('AGENTS.md'));
   const docs = {};
+  const where = {};
   for (const f of KNOWLEDGE) {
-    const text = read(f);
+    where[f] = AT_ROOT.has(f) ? f : dir + f;
+    const text = read(where[f]);
     if (text != null) docs[f] = text;
   }
 
@@ -98,22 +117,20 @@ export function readRepo(root, { git = runGit } = {}) {
     for (let i = 1; i <= parts.length; i++) paths.add(parts.slice(0, i).join('/'));
   }
 
-  const adrFiles = files.filter((f) => /^docs\/adr\/\d{4}-[^/]*\.md$/.test(f)).sort();
-  const added = usedGit && adrFiles.length ? firstCommits(root, git) : new Map();
+  const adrIn = (d) => files.filter((f) => f.startsWith(d) && /^\d{4}-[^/]*\.md$/.test(f.slice(d.length))).sort();
+  const adrDir = [`${dir}docs/adr/`, `${dir}adr/`].find((d) => adrIn(d).length) ?? `${dir}docs/adr/`;
+  const adrFiles = adrIn(adrDir);
+  const added = usedGit && adrFiles.length ? firstCommits(root, git, adrDir) : new Map();
   const adrs = adrFiles.map((path) => {
     const text = read(path) ?? '';
     return { path, text, status: statusOf(text), firstCommit: added.get(path) ?? null };
   });
 
-  return { root, git: usedGit, docs, adrs, paths, topLevel: readdirSync(root), scripts: npmScripts(root, read), alwaysLoaded,
+  return { root, git: usedGit, docs, where, adrs, paths, topLevel: readdirSync(root), scripts: npmScripts(root, read), alwaysLoaded,
     skills: files.filter((f) => SKILL_FILE.test(f)).sort().map((path) => ({ path, text: read(path) ?? '' })),
     ignored: (read('.gitignore') ?? '').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#') && !l.startsWith('!')) };
 }
 
-/**
- * Every ADR's first-commit date, from one `git log` of adds and renames. Replayed oldest first, a
- * rename carries the date of the file it came from, so a renamed ADR keeps its first add.
- */
 /**
  * CLAUDE.md, AGENTS.md and the files CLAUDE.md imports, followed down (Claude Code's `@path`,
  * relative to the importing file). Imports outside the repo (`@~/…`, `../`) and ones that don't
@@ -138,11 +155,15 @@ function loaded(docs, read) {
   return order;
 }
 
-function firstCommits(root, git) {
+/**
+ * Every ADR's first-commit date, from one `git log` of adds and renames. Replayed oldest first, a
+ * rename carries the date of the file it came from, so a renamed ADR keeps its first add.
+ */
+function firstCommits(root, git, dir) {
   const dates = new Map();
   let out;
   try {
-    out = git(root, ['log', '--diff-filter=AR', '--name-status', '--format=%x00%aI', '--', 'docs/adr']);
+    out = git(root, ['log', '--diff-filter=AR', '--name-status', '--format=%x00%aI', '--', dir]);
   } catch {
     return dates; // a repo with no commits yet
   }
@@ -152,7 +173,7 @@ function firstCommits(root, git) {
       const [kind, from, to] = change.split('\t');
       if (kind === 'A' && !dates.has(from)) dates.set(from, new Date(date));
       if (kind.startsWith('R') && to) {
-        dates.set(to, dates.get(from) ?? new Date(date)); // moved in from outside docs/adr: its date here
+        dates.set(to, dates.get(from) ?? new Date(date)); // moved in from outside the ADR folder: its date here
         dates.delete(from);
       }
     }

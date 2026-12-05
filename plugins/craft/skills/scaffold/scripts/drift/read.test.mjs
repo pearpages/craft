@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { readRepo, runGit } from './read.mjs';
+import { knowledgeDir, readRepo, runGit } from './read.mjs';
 
 /** A temporary repo with the given files; committed unless `commit` is false. */
 function repo(files, { git = true, commit = true } = {}) {
@@ -119,6 +119,32 @@ test('the root .gitignore patterns come with the snapshot, without comments or n
   const root = repo({ '.gitignore': '# cache\ndata/tiles/\n\n!keep.log\n*.log\n' });
   assert.deepEqual(readRepo(root).ignored, ['data/tiles/', '*.log']);
   rmSync(root, { recursive: true });
+});
+
+test('a knowledge folder named in AGENTS.md: docs and ADRs read from it, still two git calls', () => {
+  const root = repo({
+    'AGENTS.md': '# a\n\nKnowledge standard: craft v4\nKnowledge files: `project-docs/`\n',
+    'README.md': '# r',
+    'project-docs/principles.md': '**P1. One.**',
+    'project-docs/adr/0001-a.md': '- **Status:** Proposed',
+  });
+  const c = counting();
+  const snap = readRepo(root, { git: c.git });
+  assert.equal(snap.docs['principles.md'], '**P1. One.**');
+  assert.equal(snap.where['principles.md'], 'project-docs/principles.md');
+  assert.equal(snap.where['README.md'], 'README.md');
+  assert.deepEqual(snap.adrs.map((a) => [a.path, a.status, a.firstCommit instanceof Date]), [['project-docs/adr/0001-a.md', 'Proposed', true]]);
+  assert.equal(c.calls.length, 2);
+  rmSync(root, { recursive: true });
+});
+
+test('the Knowledge files line: a folder inside the repo, or the root', () => {
+  assert.equal(knowledgeDir('Knowledge files: `project-docs/`'), 'project-docs/');
+  assert.equal(knowledgeDir('- Knowledge files: docs/knowledge'), 'docs/knowledge/');
+  assert.equal(knowledgeDir('# no line'), '');
+  assert.equal(knowledgeDir(null), '');
+  assert.equal(knowledgeDir('Knowledge files: `../elsewhere/`'), '', 'outside the repo is ignored');
+  assert.equal(knowledgeDir('Knowledge files: `~/notes/`'), '');
 });
 
 test('a file created but not yet added still exists; a deleted tracked file does not', () => {
