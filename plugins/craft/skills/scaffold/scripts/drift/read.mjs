@@ -7,6 +7,8 @@ import { dirname, join, normalize, resolve } from 'node:path';
 
 /** The knowledge files a check may read, when they exist. */
 export const KNOWLEDGE = ['README.md', 'AGENTS.md', 'CLAUDE.md', 'principles.md', 'architecture.md', 'decisions.md', 'security.md'];
+/** A skill the repository keeps for itself or ships in a plugin. */
+const SKILL_FILE = /^(?:\.claude\/skills|plugins\/[^/]+\/skills)\/.+\/SKILL\.md$/;
 const SKIP = new Set(['.git', 'node_modules', 'dist', 'build', 'coverage', '.cache']);
 
 /** `accepted` → `Accepted`, so the checks compare one spelling. */
@@ -28,12 +30,14 @@ export const runGit = (root, args) =>
  *   topLevel: string[],
  *   scripts: Set<string> | null,
  *   alwaysLoaded: string[],
+ *   skills: { path: string, text: string }[],
  * }} Snapshot
  *   `docs`: the knowledge files that exist, by name. `paths`: every file and folder in the working
  *   tree, relative to root (git's tracked and untracked-but-not-ignored files that still exist, or
  *   a walk outside git). `scripts`: package.json's scripts and its workspaces', null with no package.json.
  *   `alwaysLoaded`: what an agent reads every session, in load order: CLAUDE.md, AGENTS.md, and every
- *   file CLAUDE.md imports (`@path`), followed down; each is also in `docs`.
+ *   file CLAUDE.md imports (`@path`), followed down; each is also in `docs`. `skills`: the repo's own
+ *   SKILL.md files, under `.claude/skills/` or a `plugins/<name>/skills/`, sorted by path.
  */
 
 /**
@@ -89,7 +93,8 @@ export function readRepo(root, { git = runGit } = {}) {
     return { path, text, status: capitalise(text.match(/\*\*Status:\*\*\s*([A-Za-z]+)/i)?.[1]), firstCommit: added.get(path) ?? null };
   });
 
-  return { root, git: usedGit, docs, adrs, paths, topLevel: readdirSync(root), scripts: npmScripts(root, read), alwaysLoaded };
+  return { root, git: usedGit, docs, adrs, paths, topLevel: readdirSync(root), scripts: npmScripts(root, read), alwaysLoaded,
+    skills: files.filter((f) => SKILL_FILE.test(f)).sort().map((path) => ({ path, text: read(path) ?? '' })) };
 }
 
 /**
