@@ -60,7 +60,8 @@ Knowledge standard: craft v4 (`/craft:scaffold check` upgrades it)
 ## Drift findings that stand
 
 - `skills` reports on `plugins/craft/skills/`: those lines are instructions craft ships to the
-  repositories it runs in, not rules of craft's own, so they cite no P number. #44 tunes the check.
+  repositories it runs in, not rules of craft's own, so they cite no P number. The check reads
+  `plugins/*/skills/` on purpose (#41), so drift keeps showing them.
 
 ## Pitfalls that have bitten before
 

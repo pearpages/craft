@@ -85,4 +85,6 @@ files in the repository Claude Code is working in. The only state kept outside a
   Claude Code on the runner) and the evals (every run is a paid Claude session; run them before
   pushing a skill change, P6).
 - Release: a push to `main` on GitHub. Users get it with `claude plugin marketplace update
-  craft` and `claude plugin update craft@craft`.
+  craft` and `claude plugin update craft@craft`. A version is a `vX.Y.Z` tag with notes in
+  GitHub Releases, cut by `/craft:release`. X is the standard's newest version, Y a change users
+  see, Z a fix ([ADR-0008](docs/adr/0008-release-major-is-standard-version.md)).
