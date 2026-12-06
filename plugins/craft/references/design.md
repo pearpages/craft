@@ -30,6 +30,23 @@ for it.
 - **Deepen as you go.** A change that must extend a shallow module deepens it (merges the
   forwarding wrapper into its caller, adds the batch entry point) as part of the change. Waiting
   for "a refactor later" means it never happens; only unrelated clean-ups are out of scope.
+- **Design for the second caller.** Write the call a second caller would make, from the contract
+  alone. If it takes several calls in the right order (load this, load that, combine them), the
+  recipe is the module's job: give it one entry point that does it. This is a check on the shape,
+  not code for uses nobody asked for.
+- **The reader fixes the contract.** Reuse another module through its contract first: its entry
+  point, doc comment and the `architecture.md` row. Open its internals only when the contract
+  doesn't answer, and then fix the contract in the same change (the doc comment, a missing entry
+  point) and name the question it didn't answer. Each reuse leaves the module easier to reuse.
+- **Group by capability, not by kind.** A module owns an idea ("friends"), not a file. A new
+  capability ("friends in common") gets its own file inside the owning module, with its query,
+  logic and types together. "Queries go in `queries.ts`" is a habit, not a boundary: grouping by
+  kind sends every feature into the same few files until they are the hotspots. Where a project's
+  rule truly demands one file per kind, propose changing that rule (an ADR) rather than growing it.
+- **A hotspot doesn't grow silently.** A change that would add to one of the repository's top
+  hotspots (the top 5 by churn × complexity) either **splits first** (a step that only moves code,
+  tests unchanged, then the feature lands in the smaller file), or **adds and files the split**,
+  with the numbers (complexity before → after, its rank) and the user's OK. Never neither.
 
 ## Performant means no N+1
 

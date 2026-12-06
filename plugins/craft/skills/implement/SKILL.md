@@ -68,11 +68,16 @@ Read by need (contract § 2):
    and the issue. List the ones this change touches, each with where it is enforced.
 8. **The code:** the module that will change, its current contract (exported functions and
    types), its tests, how it reaches the outside world today, and one similar feature already done,
-   to follow its shape.
+   to follow its shape. **A module you only reuse, read through its contract** (entry point, doc
+   comment, `architecture.md` row). Open its internals only when the contract doesn't answer;
+   note each question it didn't answer: the change fixes that contract (design.md, "The reader
+   fixes the contract").
 9. **A modularity baseline**, on TypeScript/JavaScript when xray is available: the import graph
    (`-f graph`) and the architecture findings (`--only architecture`: cycles, deep imports) for
    the area, and the hotspots (`--only hotspots`) for the files about to change. Keep them to
    compare in Step 6. Not available or another language: note it, and read the imports by hand.
+   **Mark each file the change would add to that ranks in the repository's top 5 hotspots** (from
+   xray, or the hotspots the project's docs name): it is a stop for Step 2.
 
 ## Step 2: design before code
 
@@ -95,6 +100,8 @@ touches: a test-only or one-file change may need three rows, not fourteen.
 | **Scale** | How big inputs can get, and the work per item (nothing that re-reads what it already has). For code: the next similar case is an addition here; abstract on the third repeat, not the first |
 | **Performance** | The hot path or the cost the project measures (a principle, a budget): what this adds, and what gets cached |
 | **Developer experience** | The doc comment and short example the contract gets; the error message a user sees, saying what went wrong and what to do; the command that shows it working; any new setup step goes in `AGENTS.md` |
+| **Where new code goes** | A new capability gets its own file inside the module that owns it, never appended to a file by kind (`queries.ts`, `utils.ts`) just because that's the habit. Adding to a top-5 hotspot from Step 1 needs one of two, said here: **split first** (a move-only step, tests unchanged, then the feature lands in the smaller file), or **add and file the split** (complexity before → after and rank in the hand-over, and an issue proposed, on the user's OK) |
+| **Second caller** | One line starting `Second caller:`: the call a second caller would make from the contract alone. If it needs several calls in order, give the recipe one entry point |
 | **Alternatives** | Any real choice (a library, an API shape, a pattern) → `/craft:adr propose` before building it |
 
 If the design is obvious and follows an existing pattern, say so in one line and carry on. If it
@@ -160,8 +167,10 @@ Run every check the project has, the way `AGENTS.md` says: build, tests once, li
 coverage if it has a floor. Then:
 
 - **Modularity:** compare with the Step 1 baseline. With xray: no new cycle or deep import, no new
-  edge from the core to an adapter or to another module's internals, and no touched file climbing
-  the hotspot ranking for complexity. Without it: check the changed files' imports by hand. A
+  edge from the core to an adapter or to another module's internals, no touched file climbing
+  the hotspot ranking for complexity, and no top-5 hotspot growing in complexity unless Step 2
+  chose "add and file the split" and the hand-over gives the numbers (a file already ranked first
+  can't climb, so its growth is what to watch). Without it: check the changed files' imports by hand. A
   regression is fixed, or named in the hand-over with why.
 - **Security:** if the change touched the surface, run `/craft:security diff` and act on its
   findings.
@@ -207,9 +216,11 @@ Go through the diff once against this table and fix what fails:
 
 ## Step 9: hand over
 
-Show: what changed (files, one line each), the contract (as it now reads), how it was tested
+Show: what changed (files, one line each), the contract (as it now reads) and its `Second caller:` line from Step 2, where new code went when a top-5 hotspot was in play (and which of the two choices), how it was tested
 (commands and results), **what wasn't verified** (each fake, and each count taken from one, that
-no test ran against the real implementation, and why), the modularity comparison and any measurements, the design choices and
+no test ran against the real implementation, and why), **the contracts you had to read past**
+(each reused module whose internals you opened, the question its contract didn't answer, and the
+fix made to it), the modularity comparison and any measurements, the design choices and
 ADRs proposed, and the out-of-scope items to file. Then offer `/craft:commit-message` with
 `Fixes #N`, `/craft:review` to check the branch and open the PR, and `/craft:issue` for the
 out-of-scope items. The user commits; pushing and the PR wait for their OK.

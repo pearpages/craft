@@ -83,7 +83,9 @@ job time, a bundle size) uses that measurement.
 Name the modules the idea needs, new or existing, and the **contract** each offers: inputs,
 outputs, errors, and what it touches. Each should be **deep**: one or a few entry points, in the
 domain's words, that hide real work. A module whose interface is as big as what it hides is
-shallow: merge it into its caller or give it more to hide.
+shallow: merge it into its caller or give it more to hide. For each, write the call a second
+caller would make from the contract alone; a recipe of several calls in order belongs inside one
+entry point.
 
 - **Data access takes sets:** the entry point that reads data takes a list of ids or a query
   (`commentsFor(prIds)`), so a caller can't write an N+1. A per-item one that exists today is a
@@ -115,6 +117,8 @@ before the slices that depend on it.
 Cut the work into issues, each:
 
 - **One deliverable, one `/craft:implement` run:** one or two modules, reviewable in one sitting.
+- **Not into a hotspot:** a slice whose code would land in one of the top 5 hotspots names the
+  new file it goes in, or is preceded by a split slice (move-only, tests unchanged).
 - **Along a seam:** a slice owns a contract or a step of one, never half of two.
 - **Proven by its own tests:** the contract tests that show it done ("Done when …"), and the
   measurement when it carries a budget ("the 10,000-issue fixture runs under 1 s"). A slice that
