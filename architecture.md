@@ -23,7 +23,7 @@ The plugin manifest has no `version`, so every pushed commit is a new version.
 | `plugins/craft/references/standard-changes.md` | The standard's versions: what each one asks of a repository. `scaffold/scripts/check.mjs` reads the newest; workbench's sweep reads it from GitHub |
 | `plugins/craft/references/design.md` | What scalable and performant mean in craft: deep modules, deepened as they're extended, each owning its state, shaped for a second caller and reused through their contract (a reader who has to open the internals fixes the contract), grouped by capability rather than by kind, with no top hotspot growing silently; fakes checked against the real implementation by the same contract tests; data read in sets, a query budget a test counts (no N+1). `plan` decides it, `implement` builds and tests it, `review` checks it |
 | `plugins/craft/references/xray.md` | How a craft skill uses xray's data when xray's plugin is installed (`maturity`) |
-| `plugins/craft/skills/scaffold/` | `/craft:scaffold`: creates or checks the knowledge files, and flags docs that name paths or scripts the repo no longer has; `scripts/check.mjs` gathers the facts, `templates/` holds the files |
+| `plugins/craft/skills/scaffold/` | `/craft:scaffold`: creates or checks the knowledge files, and flags docs that name paths or scripts the repo no longer has; `scripts/check.mjs` gathers the structure facts, `templates/` holds the files. `scripts/drift/` checks that the knowledge is still true: `read.mjs` reads the repo once (the only disk and git access, two git calls for any number of ADRs; the knowledge files and ADRs from the folder AGENTS.md names, ADR-0007, and `check.mjs` imports its `knowledgeDir` so both scripts agree), each check is a pure module returning findings (`paths.mjs`: dead paths and `npm run` scripts, counting git-ignored output and paths written relative to a package as present; `adrs.mjs`: ADRs still Proposed after 14 days or already linked from `architecture.md`; `checks.mjs`: principles whose *Check* names no mechanism, issue or reason; `budget.mjs`: word budgets for the always-loaded files (CLAUDE.md, AGENTS.md and CLAUDE.md's imports, which `read.mjs` follows), `architecture.md` and `security.md`, and dated history anywhere in a principle or in a heading; `skills.mjs`: P numbers a repo's own `SKILL.md` cites that `principles.md` lacks, and rule-like lines in a skill that cite none; the `Finding` shape is in `finding.mjs`), and `drift.mjs` runs them (`--only`, `--json` with a count per check), exiting 1 on a fail finding |
 | `plugins/craft/skills/adr/` | `/craft:adr`: propose, accept, supersede and check Architecture Decision Records in any repository |
 | `plugins/craft/skills/issue/` | `/craft:issue`: queue issues, then push them; `scripts/push.mjs` lists each repo's issues once and creates them with `gh` (and adds them to a board when given one); `scripts/duplicates.mjs` holds the duplicate rules, with no I/O |
 | `plugins/craft/skills/plan/` | `/craft:plan`: an idea to a spec (budgets, seams and contracts, slices with their proof) in a parent issue, unless the project keeps specs elsewhere, and its slices through `/craft:issue`, on OK |
@@ -36,7 +36,7 @@ The plugin manifest has no `version`, so every pushed commit is a new version.
 | `plugins/craft/skills/security/` | `/craft:security`: the surface a diff adds, a whole-repo audit, or drift in `security.md`; hands the bug hunt to the built-in `/security-review` |
 | `plugins/craft/skills/ci/` | `/craft:ci`: a GitHub Actions workflow from the project's own commands, or a check of the existing one; missing checks become issues |
 | `plugins/craft/skills/deps/` | `/craft:deps`: Dependabot setup with the ADRs' version limits as ignore rules, triage of update PRs, one major upgrade at a time |
-| `plugins/craft/skills/wrap-up/` | `/craft:wrap-up`: end-of-session routing of outcomes to files and issues, and a checklist of what's open |
+| `plugins/craft/skills/wrap-up/` | `/craft:wrap-up`: end-of-session routing of outcomes to files and issues, and a checklist of what's open; runs scaffold's `drift.mjs` and shows the findings in files the session changed |
 | `plugins/craft/skills/maturity/` | `/craft:maturity`: is the project ready to advertise; `scripts/scan.mjs` gathers the facts, gaps become issues |
 
 ## Data flow
@@ -56,6 +56,10 @@ files in the repository Claude Code is working in. The only state kept outside a
   follows. `/craft:scaffold check` upgrades it from `standard-changes.md`; the owner's workbench
   sweep (`scripts/sweep-standard.ts`) files one upgrade issue per repository that is behind
   ([ADR-0003](docs/adr/0003-versioned-knowledge-standard.md)).
+- **Is the knowledge still true:** `drift.mjs` reads a repository once and runs its checks.
+  `/craft:scaffold check` shows every finding; `/craft:wrap-up` only those in files the session
+  changed. Facts fail, judgement is reported, each finding names the skill that fixes it; it runs
+  locally only, not in CI (ADR-0006, #35).
 - **The standard ← repositories:** `/craft:wrap-up` asks whether a lesson is generic and, if so,
   proposes an issue here, which becomes the next version.
 
@@ -72,7 +76,8 @@ files in the repository Claude Code is working in. The only state kept outside a
   runner also scores a run without the plugin, so a case shows what the skill adds. The cases
   for the design rules (plan, implement, review) run 3 times, so one lucky pass isn't proof.
 - Script rules are unit-tested with Node's built-in runner: a pure module beside its script
-  (`issue/scripts/duplicates.mjs`) and a `*.test.mjs` next to it
+  (`issue/scripts/duplicates.mjs`, `scaffold/scripts/drift/paths.mjs`) and a `*.test.mjs` next to it;
+  a reader that touches git is tested against a real temporary repo (`drift/read.test.mjs`)
   ([ADR-0004](docs/adr/0004-node-test-runner-for-scripts.md)). The rest of the scripts have
   `node --check` only.
 - CI (`.github/workflows/ci.yml`) runs the scripts' syntax check and unit tests on every push to
@@ -80,4 +85,6 @@ files in the repository Claude Code is working in. The only state kept outside a
   Claude Code on the runner) and the evals (every run is a paid Claude session; run them before
   pushing a skill change, P6).
 - Release: a push to `main` on GitHub. Users get it with `claude plugin marketplace update
-  craft` and `claude plugin update craft@craft`.
+  craft` and `claude plugin update craft@craft`. A version is a `vX.Y.Z` tag with notes in
+  GitHub Releases, cut by `/craft:release`. X is the standard's newest version, Y a change users
+  see, Z a fix ([ADR-0008](docs/adr/0008-release-major-is-standard-version.md)).

@@ -60,6 +60,51 @@ To have `/craft:issue` put issues on a GitHub project board, name it in your `~/
   follows (`Knowledge standard: craft vN`). When craft's standard changes, a new version lands in
   [standard-changes.md](plugins/craft/references/standard-changes.md); run `/craft:scaffold check`
   in a project to apply just what changed since its version.
+- **What your knowledge files say.** See the next section.
+
+## Checking that your knowledge is still true
+
+Knowledge files go stale. A doc names a folder that was deleted, an ADR stays Proposed after the
+feature ships, or a rule nothing enforces sits beside rules a test checks. An agent reads all of
+them as true. Since standard v3, `/craft:scaffold check` runs `drift.mjs` on the repository and
+reports what it finds. You can also run it yourself (`<craft>` is the plugin's folder):
+
+```bash
+node <craft>/skills/scaffold/scripts/drift/drift.mjs <repo>                 # every check, as text
+node <craft>/skills/scaffold/scripts/drift/drift.mjs <repo> --only paths,adrs
+node <craft>/skills/scaffold/scripts/drift/drift.mjs <repo> --json          # for a script or a skill
+```
+
+It only reads: the knowledge files, the ADRs and the repository's own skills, plus two `git`
+calls. It exits **0** when nothing fails, **1** on any `fail` finding, and **2** on a bad
+argument.
+
+| Check | Level | Finds |
+|---|---|---|
+| `paths` | fail | A path or `npm run` script a knowledge file names that the repo doesn't have |
+| `skills` | fail / report | A skill that cites a P number `principles.md` lacks (fail); a line in a skill that reads like a rule and cites none (report) |
+| `adrs` | report | An ADR still Proposed 14 days after its first commit, or one `architecture.md` already builds on |
+| `checks` | report | A principle whose *Check* names no command, test, lint rule, CI, issue or `No script: <reason>` |
+| `budget` | report | More than 1,200 words loaded every session, `architecture.md` over 2,500 or `security.md` over 1,500, and dated history in a principle or a heading |
+
+**Reading a finding.** Each one is a line:
+
+```text
+report principles.md:18  P2 is checked only by review: name the test … → /craft:issue
+```
+
+That's its level, where it is, what's wrong and what to do, and then the craft skill that fixes it.
+A **fail** is a fact: fix it. A **report** needs your judgement: fix it, or wave it off in writing
+in `AGENTS.md`, saying why it stands. Drift keeps showing a waved-off report; the note is for
+the next person who sees it.
+
+**Overrides.** Two lines in `AGENTS.md` change what drift expects:
+
+- `Word budget: 1,800 always-loaded, 3,000 architecture.md` raises or lowers a budget.
+- ``Knowledge files: `project-docs/` `` tells it the knowledge files live in a folder (standard v4).
+
+**In a session**, `/craft:wrap-up` runs drift too and shows only the findings in files you
+changed, so a session doesn't end with a stale path or a new unchecked rule.
 
 ## Documentation
 

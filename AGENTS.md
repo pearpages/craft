@@ -20,7 +20,7 @@ repository is a plugin marketplace (`.claude-plugin/marketplace.json`) with one 
 
 [README.md](README.md) is the user-facing entry point.
 
-Knowledge standard: craft v2 (`/craft:scaffold check` upgrades it)
+Knowledge standard: craft v4 (`/craft:scaffold check` upgrades it)
 
 ## Working rules
 
@@ -43,36 +43,27 @@ Knowledge standard: craft v2 (`/craft:scaffold check` upgrades it)
 ## Development commands
 
 - `claude plugin validate .`: check the marketplace and plugin manifests.
-- `node --check plugins/craft/skills/*/scripts/*.mjs`: syntax-check the bundled scripts (Node
+- `find plugins/craft/skills -path '*/scripts/*.mjs' -print0 | xargs -0 -n1 node --check`: syntax-check the bundled scripts (Node
   24, `mise exec -- …` without a default Node).
-- `node --test "plugins/craft/skills/*/scripts/*.test.mjs"`: run the scripts' unit tests once
+- `node --test "plugins/craft/skills/*/scripts/**/*.test.mjs"`: run the scripts' unit tests once
   (Node's built-in runner, no dependencies; [ADR-0004](docs/adr/0004-node-test-runner-for-scripts.md)).
 - `claude --plugin-dir plugins/craft`: start Claude Code with the working copy of the plugin,
   to try a skill before pushing.
 - `claude plugin eval plugins/craft --trust-plugin --scaffold --allow-tools Bash Write Edit`: run the skill evals in
   `plugins/craft/evals/` (each case builds a fixture repo, runs a skill, grades the result) and
-  write a report; `--case <glob>` runs one. Each run is a real Claude session, so it costs and
+  write a report; `--case <glob>` runs one. Read [docs/evals.md](docs/evals.md) first: the
+  eval sandbox's pitfalls. Each run is a real Claude session, so it costs and
   takes minutes: run it before pushing a skill change (P6), not on every commit.
 - `claude plugin marketplace update craft && claude plugin update craft@craft`: refresh the
   installed copy after a push, then restart Claude Code.
+
+## Drift findings that stand
+
+- `skills` reports on `plugins/craft/skills/`: those lines are instructions craft ships to the
+  repositories it runs in, not rules of craft's own, so they cite no P number. The check reads
+  `plugins/*/skills/` on purpose (#41), so drift keeps showing them.
 
 ## Pitfalls that have bitten before
 
 - A new skill is "unknown command" after a push → the installed marketplace clone doesn't pull
   by itself → run the update command above, then restart (or add the README's `SessionStart` hook).
-- An eval's `llm` grader fails although the skill did the right thing → `focus: files` hands the
-  judge only the created files' names, and an `llm` grader takes no `target` → judge the final
-  answer (the skill shows what it wrote), and check file contents with `regex` graders.
-- An `llm` grader fails on a long answer that plainly meets it (judge votes FAIL FAIL PASS) → judges
-  are noisy on long answers full of tables → check anything a pattern can catch (a kind in a table,
-  a number, a phrase) with a `regex` grader; keep `llm` criteria short, for judgement only.
-- `claude plugin eval --case a --case b` runs only one case → it takes one glob → run one case per
-  call, or a glob that matches both.
-- An eval run can't run the project's tests or git ("xcrun" or "No version is set for shim") →
-  the eval sandbox has a fresh `HOME`, so neither mise's Node nor the system git works there → grade
-  what the skill wrote and reported, and accept "couldn't run X here, run `cmd`" instead of a real run.
-- An eval run says it "has no tool that can write files or run commands" and every implement
-  grader on files fails → since Claude Code 2.1.322 the eval sandbox gates Bash, Write and Edit →
-  pass `--allow-tools Bash Write Edit` (the command above has it).
-- A push is rejected for a "Stripe Test API Secret Key" in an eval case → GitHub push protection
-  scans fixtures too → build a fake key from pieces in `scaffold.sh` (see `security-new-secret`).

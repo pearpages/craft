@@ -42,3 +42,31 @@ knows which kind to add.
       lives, and the one command that runs them once (never watch mode). No tests yet? Say so,
       and file an issue.
 - [ ] `AGENTS.md` carries the line `Knowledge standard: craft v2`.
+
+## v3 — 2026-12-05
+
+The knowledge stays true, not just present: `drift.mjs` checks it
+([ADR-0006](../../../docs/adr/0006-standard-checks-knowledge-is-true.md)). Run it with
+`/craft:scaffold check`, or directly:
+`node <craft>/skills/scaffold/scripts/drift/drift.mjs <repo>`.
+
+- [ ] `drift.mjs` reports no `fail` findings: every path and `npm run` script the knowledge
+      files name exists, and every P number a skill cites is in `principles.md`.
+- [ ] Every principle's *Check* names a mechanism (a command, test, lint rule, CI, eval or
+      hook), links an issue that will add one, or says `No script: <reason>`.
+- [ ] Every `report` finding is fixed or waved off in writing: a `Word budget:` line in
+      `AGENTS.md`, an ADR accepted or superseded, a skill line given its P number, or a note in
+      `AGENTS.md` saying why the rest stand.
+- [ ] `AGENTS.md` carries the line `Knowledge standard: craft v3`.
+
+## v4 — 2026-12-05
+
+A repository may keep its knowledge files in a folder instead of the root
+([ADR-0007](../../../docs/adr/0007-knowledge-files-folder.md)), and says so where every agent
+reads first.
+
+- [ ] If `principles.md`, `architecture.md`, `decisions.md` and `security.md` aren't at the root,
+      `AGENTS.md` has the line `` Knowledge files: `<folder>/` ``, and the ADRs are in
+      `<folder>/adr/` or `<folder>/docs/adr/`. `README.md`, `AGENTS.md` and `CLAUDE.md` stay at
+      the root. Files at the root need no line.
+- [ ] `AGENTS.md` carries the line `Knowledge standard: craft v4`.

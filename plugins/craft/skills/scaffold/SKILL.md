@@ -1,7 +1,7 @@
 ---
 name: scaffold
 description: Scaffold a project's knowledge files, or check that an existing project complies with the standard. The standard is README.md; AGENTS.md as the canonical agent file; CLAUDE.md as a shim that imports AGENTS.md and principles.md; principles.md, architecture.md, decisions.md with docs/adr/ and security.md; open work in GitHub Issues (no tasks.md); LICENSE when the project is distributed; plus .gitignore, .editorconfig and git. Use when the user asks to scaffold, bootstrap, set up or init a project's docs or structure, to make a project "comply" or "follow the standard", to add the missing project files, or invokes /craft:scaffold. Runs a bundled check script and drafts content by reading the repo. It creates missing files right away, and restructures non-compliant existing files only after the user confirms. It never commits.
-allowed-tools: Read, Grep, Glob, Edit, Write, Agent, Bash(node ${CLAUDE_PLUGIN_ROOT}/skills/scaffold/scripts/check.mjs:*), Bash(git init:*), Bash(git config --get:*), Bash(git log:*), Bash(git ls-files:*), Bash(ls:*), Bash(mkdir:*)
+allowed-tools: Read, Grep, Glob, Edit, Write, Agent, Bash(node ${CLAUDE_PLUGIN_ROOT}/skills/scaffold/scripts/check.mjs:*), Bash(node ${CLAUDE_PLUGIN_ROOT}/skills/scaffold/scripts/drift/drift.mjs:*), Bash(git init:*), Bash(git config --get:*), Bash(git log:*), Bash(git ls-files:*), Bash(ls:*), Bash(mkdir:*)
 ---
 
 # scaffold — the project knowledge standard
@@ -30,6 +30,7 @@ look them up before Step 6, never assume them.
 | `LICENSE` | Only when distributed/public | Matches `package.json` `license`; README names it |
 | `.gitignore`, `.editorconfig`, `.git` | Repo basics | Present |
 | Standard version | The line `Knowledge standard: craft vN` in AGENTS.md | `N` is the newest version in `${CLAUDE_PLUGIN_ROOT}/references/standard-changes.md` |
+| Knowledge folder | Only when principles, architecture, decisions and security aren't at the root: the line `` Knowledge files: `<folder>/` `` in AGENTS.md (standard v4) | The files and `adr/` (or `docs/adr/`) are in that folder; README, AGENTS.md and CLAUDE.md stay at the root |
 
 Templates live in `${CLAUDE_PLUGIN_ROOT}/skills/scaffold/templates/`. `{{…}}` marks a placeholder.
 **Never leave a `{{…}}` in an output file.** Replace it with drafted content, or with
@@ -46,26 +47,44 @@ names a board, and nothing otherwise. `{{STANDARD_VERSION}}` is `v` + `standard.
 
 ```bash
 node ${CLAUDE_PLUGIN_ROOT}/skills/scaffold/scripts/check.mjs <path>
+node ${CLAUDE_PLUGIN_ROOT}/skills/scaffold/scripts/drift/drift.mjs <path> --json
 ```
 
-The output is JSON facts: file presence and line counts, `entry` (CLAUDE.md imports, whether
-it is a shim, extra lines, dated headings that suggest a session log, the links in AGENTS.md
-including `agentsLinksIssues`), `adrs` (unindexed, dangling, missing status), `issues` (the
+The output is JSON facts: `knowledgeDir` (the folder AGENTS.md names for the knowledge files, `''` for the root; every other fact looks there), file presence and line counts, `entry` (CLAUDE.md imports, whether
+it is a shim, extra lines, the links in AGENTS.md
+including `agentsLinksIssues`), `adrs` (where they are, unindexed, dangling, missing status), `issues` (the
 GitHub remote and its issues URL), `standard` (the repo's version line, the newest version,
-and `behind`), `drift` (paths in backticks under a root folder that don't exist, and
-`npm run` scripts that `package.json` doesn't define, per doc), `legacyTasks` (a `tasks.md` that still exists: its size and
+and `behind`), `legacyTasks` (a `tasks.md` that still exists: its size and
 open checkboxes), cross-links, README facts,
 license, TODO counts, leftover `{{…}}` `placeholders`, and `basics` (git, gitignore, editorconfig, manifests, `isNew`).
+
+`drift.mjs` says whether what the files say is still true (standard v3). Its JSON is `findings`, each `{ check, level, file, line, message, fixWith }`, plus
+`perCheck`, the count per check. A `fail` is a fact; a `report` needs judgement. It exits 1 when
+anything fails; that is a finding, not a script error.
+
+| Check | Level | Finds | `fixWith` |
+|---|---|---|---|
+| `paths` | fail | A path in backticks under a root folder that doesn't exist; an `npm run` script `package.json` doesn't define | `/craft:scaffold check` (this skill, Step 5) |
+| `paths` | report | The same, in an accepted or superseded ADR | `/craft:adr` (a new ADR, never an edit) |
+| `skills` | fail | A P number a repo's own `SKILL.md` cites that `principles.md` doesn't have | `/craft:scaffold check` |
+| `skills` | report | A paragraph in a repo's own `SKILL.md` that reads like a rule (never, do not) and cites no P number: a rule only that skill has? | `/craft:scaffold check`: cite the P number, or move the rule to `principles.md` |
+| `checks` | report | A principle whose *Check* names no command, test, lint rule, CI, eval or hook, links no issue and gives no `No script: <reason>`; the count is the repo's review-only rules | `/craft:issue` (the check to add), or the reason written in |
+| `adrs` | report | An ADR still `Proposed` 14 days after its first commit, or already linked from `architecture.md` | `/craft:adr` (accept, reject or supersede) |
+| `budget` | report | Always-loaded files (CLAUDE.md, AGENTS.md and CLAUDE.md's imports) over 1,200 words, `architecture.md` over 2,500, `security.md` over 1,500; a date or "used to" anywhere in a principle, or in a heading | `/craft:wrap-up` (route the text to its file), or a `Word budget:` line in AGENTS.md |
 
 If `node` fails (not installed, or a version-manager shim with no default), don't debug it.
 Gather the same facts with Glob/Read/Grep and say the script was skipped.
 
-**Drift is a candidate, not a verdict.** For each `drift` entry, read the sentence around it:
-a path the doc says is generated, optional or in another repository is fine. The rest are ⚠️
-rows in Step 3 ("architecture.md names `packages/action/`, which no longer exists"), fixed in
-Step 5 with the smallest edit that makes the doc true again. Diagrams are
-`/xray:check-diagrams`' job and `security.md` is `/craft:security check`'s: point to them
-instead of re-checking.
+**Drift is a candidate, not a verdict.** For each finding, read the sentence around it. Drift
+already counts git-ignored output and a path written relative to a package as present. A path
+in another repository is fine, but the fix is to write it as `<repo>/path`, which drift skips;
+a path the doc says is optional is fine too. The rest are ⚠️ rows in
+Step 3, each with its `fixWith`. Fails and the `scaffold check` reports are fixed in Step 5 with
+the smallest edit that makes the doc true again; the others are offered through the skill
+`fixWith` names. Nothing is fixed without the user's OK. A report the user keeps on purpose is
+waved off in writing (standard v3): a `Word budget:` line, or a note in AGENTS.md saying why it
+stands. Diagrams are `/xray:check-diagrams`' job and `security.md` is
+`/craft:security check`'s: point to them instead of re-checking.
 
 ## Step 1b — Upgrade a repo that is behind
 
@@ -105,6 +124,11 @@ document table. A repo whose version is current skips this step.
 | security.md | ❌ | missing |
 | decisions.md | ⚠️ | 0012 not indexed |
 …
+
+Drift: 1 fail, 3 report (paths 1, checks 2)
+| ⚠️ | architecture.md:40 | names `packages/action/`, which the repo no longer has | → /craft:scaffold check |
+| ⚠️ | principles.md:18 | P2 is checked only by review | → /craft:issue |
+…
 Creating now: security.md, .editorconfig
 Proposed changes (need your OK): see below
 ```
@@ -114,7 +138,8 @@ everything is ✅.
 
 ## Step 4 — Create what's missing (no confirmation needed)
 
-For each ❌ file, fill its template with drafted content:
+For each ❌ file, fill its template with drafted content. When `knowledgeDir` names a folder,
+principles, architecture, decisions, security and new ADRs go there, not at the root:
 
 - **AGENTS.md:** a one-paragraph summary, the document table, and the working rules as
   written. Real dev commands come from the manifest scripts or Makefile, with one-shot test
