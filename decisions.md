@@ -19,6 +19,7 @@ accepted.
 | [0006](docs/adr/0006-standard-checks-knowledge-is-true.md) | The standard checks that knowledge is still true: fail on facts, report on judgement | Accepted | 2026-12-05 |
 | [0007](docs/adr/0007-knowledge-files-folder.md) | A repository may keep its knowledge files in a folder, named in AGENTS.md | Accepted | 2026-12-05 |
 | [0008](docs/adr/0008-release-major-is-standard-version.md) | craft's release number starts with the standard's version: v4.0.0 for standard v4 | Accepted | 2026-12-06 |
+| [0009](docs/adr/0009-craft-earns-its-place.md) | craft earns its place: each skill clears Δ ≥ +0.15 and no public skill matches it; upkeep is capped at 1–2 h a week | Accepted | 2026-12-06 |
 
 ## Format
 
