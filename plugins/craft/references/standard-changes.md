@@ -27,7 +27,7 @@ from v0 runs the full `/craft:scaffold check`, then:
 - [ ] `security.md` states the real surface and the dependency policy
       (`/craft:security check`).
 - [ ] Dependency updates are automated when the repository has dependencies
-      (`/craft:deps setup`).
+      (Dependabot; `/craft:ci` offers it).
 - [ ] Mistakes follow the lessons ladder (contract § 3c): every principle has a real *Check*
       where one is possible, or an issue proposing it.
 - [ ] `AGENTS.md` carries the line `Knowledge standard: craft v1`.

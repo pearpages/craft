@@ -83,7 +83,9 @@ they live, the one-shot command, and "CI runs lint, type check, build and tests 
 PR". Offer a `security.md` line: "CI runs with read-only permissions; actions pinned by …".
 
 Show the workflow and the doc edits, write them on OK, and say that the workflow starts on the
-next push. Point to `/craft:deps setup` so the pinned actions get update PRs.
+next push. If the repository has no `.github/dependabot.yml`, offer to set Dependabot up, so
+dependencies and the pinned actions get update PRs, and turn every version an ADR or `AGENTS.md`
+holds back ("keep X on 6.x") into an `ignore` rule, with a comment naming where it's decided.
 
 ## check
 
