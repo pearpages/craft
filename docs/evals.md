@@ -18,5 +18,9 @@ command and when to run it are in [AGENTS.md](../AGENTS.md); P6 in
 - An eval run says it "has no tool that can write files or run commands" and every implement
   grader on files fails → since Claude Code 2.1.322 the eval sandbox gates Bash, Write and Edit →
   pass `--allow-tools Bash Write Edit` (the command in AGENTS.md has it).
+- An eval case scores the same with and without craft → the fixture lacks the pressure the real
+  repository had (a house convention, a task that nudges toward the wrong place), so plain Claude
+  does the right thing too → put that pressure in the fixture and the prompt (`implement-avoids-hotspot`
+  needed a one-file convention comment and "next to the other friends queries").
 - A push is rejected for a "Stripe Test API Secret Key" in an eval case → GitHub push protection
   scans fixtures too → build a fake key from pieces in `scaffold.sh` (see `security-new-secret`).

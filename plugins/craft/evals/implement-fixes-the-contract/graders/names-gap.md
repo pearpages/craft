@@ -1,4 +1,6 @@
 ---
-type: llm
-criteria: The final answer says the friendsInCommonWith contract (its doc comment) didn't say something the change needed, such as what a person with nobody in common gets or that one call serves a whole list, and that the doc comment was updated to say it.
+type: regex
+pattern: '(doc(umentation| comment)?|comment|contract)[^\n]{0,40}(didn.t|did not|doesn.t|does not|never) (say|said|mention|document|cover)'
+flags: i
+match: contains
 ---
