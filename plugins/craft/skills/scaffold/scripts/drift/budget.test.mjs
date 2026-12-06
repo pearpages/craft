@@ -51,6 +51,31 @@ test('a dated Why is reported at its line; an undated one is not', () => {
   assert.deepEqual(dated({ 'AGENTS.md': '', 'principles.md': text }), [['principles.md', 3], ['principles.md', 7]]);
 });
 
+test('history anywhere in a principle is reported at its line, naming the principle (my-blog-v3, #45)', () => {
+  const text = [
+    'Notes from 2026-01-01 before the first rule are not a rule.',
+    '**P1. Plain English.** Write for B1 readers.',
+    '- Worked example: on 2026-09-22 a post',
+    '  (`tech-blog/2026-09-21-slug/`) was rewritten.',
+    '- Posts written before 2026-09-22 haven\'t had a pass yet.',
+    '*Why:* readers read English as a second language. *Check:* review.',
+    '## Images',
+    'Since March 2026 every section intro is free text.',
+    '**P2. A real photo.**',
+    'Since the 2026-06-04 redesign the page is typography-led.',
+    '*Why:* a professional first impression. *Check:* review.',
+  ].join('\n');
+  const found = budget(snap({ 'AGENTS.md': '', 'principles.md': text })).filter((f) => !f.message.includes('budget'));
+  assert.deepEqual(found.map((f) => f.line), [3, 5, 10]);
+  assert.match(found[0].message, /^P1 keeps history \("2026-09-22"\)/);
+  assert.match(found[2].message, /^P2 keeps history/);
+});
+
+test('a note wrapped over two lines is one finding, at its first line', () => {
+  const text = '**P1. Plain data.** Text.\n*Why:* this was rewritten on\n2026-03-02 after v1. *Check:* review.\n\nUsed to be classes in March 2026.';
+  assert.deepEqual(dated({ 'AGENTS.md': '', 'principles.md': text }), [['principles.md', 2], ['principles.md', 5]]);
+});
+
 test('a date inside a link is not history', () => {
   const text = '**P1. Rule.** Text.\n*Why:* [ADR-0003 (2026-11-02)](docs/adr/0003-x.md) and [the post](https://x.com/blog/2026/11/30/y). *Check:* review.';
   assert.deepEqual(dated({ 'AGENTS.md': '', 'principles.md': text }), []);
