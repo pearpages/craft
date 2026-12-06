@@ -67,7 +67,7 @@ For each item found, one of:
   where the file says pinned. Say which rule and where (`path:line`).
 - **Claim drifted** (`check`, `audit`): `security.md` says something the code no longer shows.
   Propose the correction. A Dependencies section that promises updates the repo doesn't
-  automate (no `.github/dependabot.yml`) is drift: point to `/craft:deps setup`.
+  automate (no `.github/dependabot.yml`) is drift: propose setting up Dependabot.
 - **Needs a decision:** the change is fine only if the project accepts a risk or adopts a
   policy it doesn't have. Offer an ADR (`/craft:adr`), and a "Known risks" line once decided.
 

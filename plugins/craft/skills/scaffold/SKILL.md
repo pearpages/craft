@@ -91,7 +91,7 @@ stands. Diagrams are `/xray:check-diagrams`' job and `security.md` is
 When `standard.behind` is true, read `${CLAUDE_PLUGIN_ROOT}/references/standard-changes.md` and
 take every entry newer than `standard.repo` (v0, no line: all of them), oldest first. Each
 unchecked bullet the repo doesn't meet yet is one row in the Step 3 report (⚠️, "standard vN"),
-and is created (Step 4), proposed (Step 5) or handed to the skill it names (`/craft:deps setup`,
+and is created (Step 4), proposed (Step 5) or handed to the skill it names (`/craft:ci`,
 `/craft:security check`), the same as any other row. Once every bullet is met or has a
 follow-up issue (Step 6), set the AGENTS.md line to the newest version, or add it after the
 document table. A repo whose version is current skips this step.
@@ -216,11 +216,11 @@ Then re-run `check.mjs` and confirm that everything you touched is now compliant
   file is fine.
 - Match the existing wrapping, heading and list style.
 - Don't touch source code, tooling, CI or dependencies; that is out of scope. When the repo has
-  dependencies and no `.github/dependabot.yml`, list it as a follow-up for `/craft:deps setup`
+  dependencies and no `.github/dependabot.yml`, list it as a follow-up: set up Dependabot
   instead of writing it. Same for CI: no workflow in `.github/workflows/` → a follow-up for
   `/craft:ci`.
 - Never commit or push. When the user wants to commit, point them to `/craft:commit-message`.
 - Opening issues and running a label or migration tool for real write to GitHub: ask first.
 - Finish with one line listing what was created, what was fixed, how many follow-up issues
-  were opened (or wait for a GitHub repo), and the suggested next step (`/craft:ci` when there is no CI, `/craft:deps setup` when updates aren't automated, `/craft:maturity` if the project will be
+  were opened (or wait for a GitHub repo), and the suggested next step (`/craft:ci` when there is no CI, setting up Dependabot when updates aren't automated, `/craft:maturity` if the project will be
   advertised).
